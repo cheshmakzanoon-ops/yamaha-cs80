@@ -22,7 +22,7 @@ const read = () => JSON.parse(JSON.stringify(exported));
 const decoded = decodePatch(read(), metadata);
 assert.equal(exported.format, 'cs80-web-patch');
 assert.equal(exported.version, 2);
-assert.equal(exported.engineRevision, metadata.revision);
+assert.equal(exported.libraryRevision, metadata.revision);
 assert.equal(exported.name, metadata.presets[snapshot.preset].name);
 assert.deepEqual(decoded, { ...snapshot, outputGain: 0.37 });
 assert.equal(Object.keys(exported.values).length, metadata.params.length);

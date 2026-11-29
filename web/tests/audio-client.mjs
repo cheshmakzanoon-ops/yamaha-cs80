@@ -37,7 +37,7 @@ class FakeContext {
   createGain() {
     if (failGain) throw new Error('gain failed');
     return {
-      gain: { value: 1, setTargetAtTime(value) { this.value = value; } },
+      gain: { value: 1, targets: [], setTargetAtTime(value) { this.value = value; this.targets.push(value); } },
       connect() {},
       disconnect() { this.disconnected = true; },
     };
@@ -45,7 +45,8 @@ class FakeContext {
 }
 
 class FakeWorklet {
-  constructor() {
+  constructor(context, name, options) {
+    this.options = options;
     this.autoReply = true;
     this.cloneFailure = false;
     this.port = {
@@ -73,6 +74,7 @@ globalThis.fetch = async () => ({ ok: !failFetch, status: 503, arrayBuffer: asyn
 
 try {
   const synth = new SynthAudio();
+  synth.sourceCommit = 'a'.repeat(40);
   const first = synth.start();
   assert.strictEqual(synth.start(), first, 'concurrent starts share one initialization');
   await first;
@@ -81,6 +83,7 @@ try {
   assert.equal(contexts.length, 1);
   assert.equal(synth.ready, true);
   assert.equal(firstContext.state, 'running');
+  assert.equal(firstNode.options.processorOptions.sourceCommit, synth.sourceCommit, 'the page metadata identity reaches the processor');
 
   synth.setVolume(0.42);
   await synth.pause();
@@ -90,6 +93,34 @@ try {
   assert.strictEqual(synth.context, firstContext, 'resume reuses the healthy context');
   assert.equal(synth.gain.gain.value, 0.42, 'resume restores output gain');
   assert.equal(contexts.length, 1);
+
+  firstNode.autoReply = false;
+  const pausing = synth.pause();
+  const pauseRequestId = synth.requestId;
+  const targetsBeforeVolumeEdit = [...synth.gain.gain.targets];
+  assert.equal(firstContext.state, 'running', 'panic reply is still pending');
+  synth.setVolume(0.9);
+  assert.equal(synth.volume, 0.9, 'volume edit stores the next playback level');
+  assert.deepEqual(synth.gain.gain.targets, targetsBeforeVolumeEdit, 'volume edit cannot undo the pending pause mute');
+  assert.equal(synth.gain.gain.value, 0);
+  firstNode.port.onmessage({ data: { type: 'reply', requestId: pauseRequestId } });
+  await pausing;
+  synth.setVolume(0.63);
+  assert.equal(synth.gain.gain.value, 0, 'volume stays muted throughout an intentional pause');
+  await synth.start();
+  assert.equal(synth.gain.gain.value, 0.63, 'explicit resume restores the latest desired volume');
+
+  const interruptedPause = synth.pause();
+  const interruptedRequestId = synth.requestId;
+  await synth.start();
+  firstNode.port.onmessage({ data: { type: 'reply', requestId: interruptedRequestId } });
+  await interruptedPause;
+  assert.equal(firstContext.state, 'running', 'a late panic reply cannot undo an explicit resume');
+
+  let stoppedPhrase;
+  synth.addEventListener('phrase-stopped', ({ detail }) => { stoppedPhrase = detail; });
+  firstNode.port.onmessage({ data: { type: 'phrase-stopped', reason: 'live-input' } });
+  assert.equal(stoppedPhrase.reason, 'live-input', 'phrase cancellation reaches the interface');
 
   firstNode.autoReply = false;
   const pending = assert.rejects(synth.request('state'), /processor stopped/);
@@ -156,7 +187,7 @@ try {
   const count = contexts.length;
   await assert.rejects(new SynthAudio().start(), /HTTPS/);
   assert.equal(contexts.length, count, 'unsupported environment creates no audio resources');
-  console.log('Audio client lifecycle: start/resume, failure disposal, retry, stale messages, cancellation, and request cleanup passed.');
+  console.log('Audio client lifecycle: start/resume, pause gain intent, phrase events, failure disposal, retry, stale messages, cancellation, and request cleanup passed.');
 } finally {
   for (const [key, value] of Object.entries(original)) {
     if (value === undefined) delete globalThis[key];

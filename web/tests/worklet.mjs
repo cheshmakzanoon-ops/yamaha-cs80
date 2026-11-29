@@ -23,7 +23,7 @@ function defaultModern() {
 
 function equalTuning() { return Array.from({ length: 256 }, (_, i) => i < 128 ? i : 1); }
 
-async function harness() {
+async function harness({ expectedSource, actualSource = 'a'.repeat(40), expectReady = true } = {}) {
   const messages = [];
   const calls = [];
   const held = new Uint16Array(128);
@@ -47,7 +47,8 @@ async function harness() {
   const synth = {
     HEAPF32: heap,
     HEAPU8: new Uint8Array(heap.buffer),
-    _cs80_web_init: () => 1,
+    _cs80_web_init: () => { calls.push(['init']); return 1; },
+    _cs80_web_metadata: () => 2,
     _cs80_web_max_frames: () => 4096,
     _cs80_web_param_count: () => 4,
     _cs80_web_modern_size: () => 374,
@@ -61,7 +62,7 @@ async function harness() {
     _cs80_web_tuning_data: () => tuningBase * 4,
     _cs80_web_tempo: () => tempo,
     _cs80_web_error: () => 1,
-    UTF8ToString: () => 'Rejected by DSP',
+    UTF8ToString: (pointer) => pointer === 2 ? JSON.stringify({ sourceCommit: actualSource }) : 'Rejected by DSP',
     _cs80_web_active_voices: () => held.reduce((a, b) => a + b, 0),
     _cs80_web_note_on(note, velocity, channel) {
       calls.push(['on', rendered, note, velocity, channel]);
@@ -81,6 +82,9 @@ async function harness() {
     _cs80_web_midi(...packet) {
       calls.push(['midi', ...packet]);
       if (rejectNextMidi) { rejectNextMidi = false; return 0; }
+      const [status, note, velocity] = packet;
+      if ((status & 0xf0) === 0x90 && velocity > 0) held[note]++;
+      else if (((status & 0xf0) === 0x80 || (status & 0xf0) === 0x90) && held[note]) held[note]--;
       return 1;
     },
     _cs80_web_set_param(index, value) { heap[paramBase + index] = value; modified = true; return 1; },
@@ -145,12 +149,14 @@ async function harness() {
     WebAssembly,
   });
   vm.runInContext(source, context, { filename: 'audio-worklet.js' });
-  const processor = new Processor({ processorOptions: { wasmModule: null } });
+  const processor = new Processor({ processorOptions: { wasmModule: null, sourceCommit: expectedSource } });
   await Promise.resolve();
   await Promise.resolve();
-  assert.equal(messages[0]?.type, 'ready', 'initialization publishes a ready snapshot');
-  assert.equal(calls.filter((call) => call[0] === 'malloc').length, 1, 'all scratch regions are reserved during initialization');
-  calls.length = 0;
+  if (expectReady) {
+    assert.equal(messages[0]?.type, 'ready', 'initialization publishes a ready snapshot');
+    assert.equal(calls.filter((call) => call[0] === 'malloc').length, 1, 'all scratch regions are reserved during initialization');
+    calls.length = 0;
+  }
   return {
     processor, context, messages, calls, held, heap,
     send: (message) => processor.handle(message),
@@ -165,6 +171,23 @@ async function harness() {
       return output;
     },
   };
+}
+
+// The metadata loaded with the page must identify the engine loaded at Start.
+// Mismatches fail before engine initialization, scratch allocation, or audio.
+{
+  const matching = await harness({ expectedSource: 'a'.repeat(40) });
+  assert.equal(matching.processor.failed, false);
+  for (const expectedSource of ['b'.repeat(40), '', 123]) {
+    const h = await harness({ expectedSource, expectReady: false });
+    assert.equal(h.messages.length, 1);
+    assert.equal(h.messages[0].type, 'error');
+    assert.match(h.messages[0].message, /Reload this page to continue/);
+    if (typeof expectedSource === 'string' && expectedSource.length === 40) assert.equal(h.messages[0].message, 'The instrument was updated. Reload this page to continue.');
+    assert.equal(h.calls.length, 0, 'identity rejection precedes initialization and allocation');
+    assert.equal(h.processor.synth, null);
+    assert.ok(h.render(128).every((channel) => channel.every((sample) => sample === 0)), 'identity rejection remains silent');
+  }
 }
 
 // Event boundaries split a block exactly, including a boundary between blocks.
@@ -220,6 +243,61 @@ async function harness() {
   h.send({ type: 'panic' });
   assert.equal(h.held[64], 0);
   assert.ok(h.processor.scheduledHeld.every((value) => value === 0));
+}
+
+// Live playing takes ownership before a same-pitch onset reaches the core.
+// The phrase's old note-offs must never release the newer live voice.
+for (const live of [
+  { type: 'note-on', note: 60, velocity: 0.9, channel: 1 },
+  { type: 'midi', data: [0x90, 60, 100] },
+]) {
+  const h = await harness();
+  h.send({ type: 'schedule', events: [
+    { time: 0, note: 60, kind: 'on' },
+    { time: 0, note: 60, kind: 'on' },
+    { time: 256 / 48000, note: 60, kind: 'off' },
+    { time: 300 / 48000, note: 60, kind: 'off' },
+    { time: 320 / 48000, note: 67, kind: 'on' },
+  ] });
+  h.render(128);
+  const before = h.calls.length;
+  h.send(live);
+  assert.deepEqual(h.calls.slice(before).map((call) => call[0]), ['off', 'off', live.type === 'midi' ? 'midi' : 'on'], 'scheduled releases precede the live onset');
+  assert.equal(h.held[60], 1, 'only the live note remains held');
+  assert.equal(h.processor.queue.length, 0, 'future phrase events are removed');
+  assert.ok(h.processor.scheduledHeld.every((count) => count === 0));
+  assert.equal(h.messages.filter((message) => message.type === 'phrase-stopped').length, 1);
+  h.render(512);
+  assert.equal(h.held[60], 1, 'discarded scheduled note-offs cannot release live input');
+  assert.equal(h.held[67], 0, 'the phrase does not resume later');
+  h.send(live);
+  assert.equal(h.messages.filter((message) => message.type === 'phrase-stopped').length, 1, 'ordinary live playing does not emit repeated phrase notifications');
+}
+
+// Invalid input, note releases, and velocity-zero onsets preserve future events.
+{
+  const h = await harness();
+  h.send({ type: 'schedule', events: [{ time: 1, note: 60, kind: 'on' }] });
+  const queue = h.processor.queue;
+  for (const message of [
+    { type: 'note-on', note: 60.5, velocity: 0.9 },
+    { type: 'note-on', note: 60, velocity: NaN },
+    { type: 'note-on', note: 60, velocity: 0.9, channel: 17 },
+    { type: 'midi', data: [0x90, 60, 200] },
+    { type: 'midi', data: [0x90, 60] },
+    { type: 'note-on', note: 60, velocity: 0 },
+    { type: 'note-off', note: 60 },
+    { type: 'midi', data: [0x90, 60, 0] },
+    { type: 'midi', data: [0x80, 60, 100] },
+  ]) {
+    h.send(message);
+    assert.equal(h.processor.queue, queue);
+    assert.equal(h.processor.queue.length, 1);
+  }
+  assert.ok(!h.messages.some((message) => message.type === 'phrase-stopped'));
+  h.send({ type: 'note-on', note: 64, velocity: 0.8 });
+  assert.equal(h.processor.queue.length, 0, 'a live onset also cancels a phrase whose first event is still in the future');
+  assert.equal(h.messages.at(-1).type, 'phrase-stopped');
 }
 
 // MIDI system traffic is intentionally ignored. Malformed channel packets and

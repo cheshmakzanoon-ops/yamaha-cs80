@@ -9,12 +9,15 @@ export class SynthAudio extends EventTarget {
     this.requestId = 0;
     this.volume = 0.7;
     this.starting = null;
+    this.pauseRequested = false;
+    this.sourceCommit = null;
   }
 
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
 
   start() {
     if (this.starting) return this.starting;
+    this.pauseRequested = false;
     this.starting = this.initialize().finally(() => { this.starting = null; });
     return this.starting;
   }
@@ -60,7 +63,7 @@ export class SynthAudio extends EventTarget {
         numberOfInputs: 0,
         numberOfOutputs: 1,
         outputChannelCount: [2],
-        processorOptions: { wasmModule },
+        processorOptions: { wasmModule, sourceCommit: this.sourceCommit },
       });
       this.node = node;
       let cancelInitialization = () => {};
@@ -99,6 +102,7 @@ export class SynthAudio extends EventTarget {
             if (data.state) this.emit('state', data.state);
           } else if (data.type === 'state') this.emit('state', data.state);
           else if (data.type === 'meter') this.emit('meter', data);
+          else if (data.type === 'phrase-stopped') this.emit('phrase-stopped', data);
           else if (data.type === 'warning') this.emit('warning', data.message);
           else if (data.type === 'error') {
             fail(data.message || 'The audio engine stopped. Press Start audio to restart it.');
@@ -128,6 +132,7 @@ export class SynthAudio extends EventTarget {
 
   dispose(message = 'Audio stopped.') {
     this.ready = false;
+    this.pauseRequested = false;
     this.cancelInitialization?.(message);
     this.cancelInitialization = null;
     this.rejectPending(message);
@@ -193,17 +198,20 @@ export class SynthAudio extends EventTarget {
   setVolume(value) {
     if (!Number.isFinite(value)) return;
     this.volume = Math.min(1, Math.max(0, value));
-    if (this.gain && this.context) this.gain.gain.setTargetAtTime(this.volume, this.context.currentTime, 0.015);
+    if (this.gain && this.context && !this.pauseRequested) this.gain.gain.setTargetAtTime(this.volume, this.context.currentTime, 0.015);
   }
 
   async pause() {
     if (!this.context || !this.ready) return;
     const context = this.context;
+    // Keep volume edits as the next playback level without undoing the mute
+    // while the processor handles panic or while this pause remains intended.
+    this.pauseRequested = true;
     // Silence immediately even if a stressed processor takes time to reply.
     this.gain.gain.setTargetAtTime(0, context.currentTime, 0.005);
     try {
       await this.request('panic');
-      if (this.context !== context) return;
+      if (this.context !== context || !this.pauseRequested) return;
       await context.suspend();
       if (this.context === context) this.emit('status', context.state);
     } catch (error) {

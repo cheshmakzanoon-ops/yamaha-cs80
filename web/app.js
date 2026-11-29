@@ -254,11 +254,15 @@ async function toggleAudio() {
   }
 }
 
-function stopDemo() {
+function clearDemoIndicator() {
   clearTimeout(demoEnd);
   demoEnd = 0;
   $('demo').textContent = 'Play phrase';
   $('demo').setAttribute('aria-pressed', 'false');
+}
+
+function stopDemo() {
+  clearDemoIndicator();
   audio.send('panic');
   document.dispatchEvent(new CustomEvent('cs80-panic'));
 }
@@ -293,7 +297,7 @@ async function connectMidi() {
       }
       $('midi-connect').textContent = connected ? `MIDI · ${connected} connected` : 'MIDI · connect a controller';
     };
-    midiAccess.onstatechange = (event) => { if (event.port?.state === 'disconnected') stopDemo(); bind(); };
+    midiAccess.onstatechange = (event) => { if (event.port?.type === 'input' && event.port.state === 'disconnected') stopDemo(); bind(); };
     bind();
     showError('');
   } catch (error) { showError(`MIDI access was not enabled: ${error.message}`); }
@@ -352,9 +356,10 @@ function setupTabs() {
 async function main() {
   setEnabled(false);
   $('start-audio').disabled = true;
-  const response = await fetch(new URL('./metadata.json', import.meta.url));
+  const response = await fetch(new URL('./metadata.json', import.meta.url), { cache: 'no-cache' });
   if (!response.ok) throw new Error('The preset library could not be downloaded. Reload after the site finishes publishing.');
   metadata = await response.json();
+  audio.sourceCommit = metadata.sourceCommit;
   selectedPreset = metadata.defaultPreset;
   for (const category of [...new Set(metadata.presets.map((preset) => preset.category))].sort()) $('category-filter').add(new Option(category, category));
   renderControls(); filterPresets(); describePreset(selectedPreset);
@@ -374,6 +379,7 @@ async function main() {
   $('session-load').addEventListener('click', () => $('session-file').click());
   $('session-file').addEventListener('change', () => loadSession($('session-file').files[0]));
   audio.addEventListener('state', ({ detail }) => updateState(detail));
+  audio.addEventListener('phrase-stopped', clearDemoIndicator);
   audio.addEventListener('error', ({ detail }) => { showError(detail); setEnabled(false); $('start-audio').textContent = 'Start audio'; });
   audio.addEventListener('warning', ({ detail }) => showError(detail));
   audio.addEventListener('meter', ({ detail }) => {
@@ -392,7 +398,7 @@ async function main() {
   setupKeyboard({ audio });
   fetch(new URL('./build-info.json', import.meta.url)).then((r) => r.json()).then((info) => {
     const provenance = $('source-version');
-    if (provenance) provenance.textContent = `Engine ${metadata.revision} · ${info.sourceCommit.slice(0, 7)}`;
+    if (provenance) provenance.textContent = `Library ${metadata.revision} · Source ${info.sourceCommit.slice(0, 7)}`;
     $('source-link').href = info.sourceUrl;
   }).catch(() => {});
 }

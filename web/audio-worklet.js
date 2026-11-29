@@ -23,6 +23,7 @@ class CS80Processor extends AudioWorkletProcessor {
     this.failed = false;
     this.port.onmessage = ({ data }) => this.handle(data);
     const compiled = options.processorOptions?.wasmModule;
+    const expectedSource = options.processorOptions?.sourceCommit;
     createCS80Module({
       instantiateWasm(imports, receiveInstance) {
         const instance = new WebAssembly.Instance(compiled, imports);
@@ -33,6 +34,17 @@ class CS80Processor extends AudioWorkletProcessor {
       printErr: (message) => this.port.postMessage({ type: 'diagnostic', message: String(message) }),
       onAbort: (message) => this.fail(message),
     }).then((synth) => {
+      // A page can remain open across a deployment. Its parameter/preset
+      // indices must describe this exact engine before any sound can start.
+      if (expectedSource != null) {
+        if (typeof expectedSource !== 'string' || !/^[a-f0-9]{40}$/i.test(expectedSource)) {
+          throw new Error('The instrument build identifier is invalid. Reload this page to continue.');
+        }
+        const metadata = JSON.parse(synth.UTF8ToString(synth._cs80_web_metadata()));
+        if (metadata.sourceCommit !== expectedSource) {
+          throw new Error('The instrument was updated. Reload this page to continue.');
+        }
+      }
       if (synth._cs80_web_init(sampleRate) !== 1) {
         throw new Error(synth.UTF8ToString(synth._cs80_web_error()));
       }
@@ -104,6 +116,14 @@ class CS80Processor extends AudioWorkletProcessor {
     this.scheduledHeld.fill(0);
   }
 
+  stopPhraseForLiveInput() {
+    if (this.queueIndex >= this.queue.length && !this.scheduledHeld.some((count) => count > 0)) return;
+    // The core releases the newest matching onset. Release the phrase BEFORE
+    // admitting a live note, so its later note-off cannot steal the live voice.
+    this.cancelSchedule();
+    this.port.postMessage({ type: 'phrase-stopped' });
+  }
+
   validNoteMessage(message, withVelocity = false) {
     const channel = message.channel ?? 1;
     return Number.isInteger(message.note) && message.note >= 0 && message.note <= 127
@@ -124,6 +144,7 @@ class CS80Processor extends AudioWorkletProcessor {
       switch (message.type) {
         case 'note-on':
           if (!this.validNoteMessage(message, true)) throw new Error('Invalid note, velocity, or MIDI channel.');
+          if (message.velocity > 0) this.stopPhraseForLiveInput();
           accepted = s._cs80_web_note_on(message.note, message.velocity, message.channel ?? 1);
           break;
         case 'note-off':
@@ -139,6 +160,7 @@ class CS80Processor extends AudioWorkletProcessor {
           const kind = d[0] & 0xf0;
           const expected = kind === 0xc0 || kind === 0xd0 ? 2 : 3;
           if (d[0] < 0x80 || d.length !== expected || d.slice(1).some((v) => v > 127)) throw new Error('Invalid MIDI channel message.');
+          if (kind === 0x90 && d[2] > 0) this.stopPhraseForLiveInput();
           // Check the current MPE roles before dispatch: an accepted recall can
           // change them. Ignored member programs must leave a phrase intact;
           // an accepted recall of the same preset still cancels it.

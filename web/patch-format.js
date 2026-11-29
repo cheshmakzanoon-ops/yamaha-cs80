@@ -4,7 +4,7 @@ export function encodePatch(snapshot, metadata, outputGain) {
   return {
     format: 'cs80-web-patch',
     version: 2,
-    engineRevision: metadata.revision,
+    libraryRevision: metadata.revision,
     preset: snapshot.preset,
     name: metadata.presets[snapshot.preset]?.name || 'Custom patch',
     values: Object.fromEntries(metadata.params.map((definition) => [definition.id, snapshot.values[definition.index]])),

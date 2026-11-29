@@ -94,6 +94,7 @@ select { appearance: none; -webkit-appearance: none; min-height: 40px; backgroun
 .preset-list > button:hover, .preset-item:hover, .preset-button:hover { background: #30392f; color: #f1eddc; }
 .preset-list > button.active, .preset-list > button.selected, .preset-list > button[aria-selected="true"], .preset-item.active, .preset-button.active { border-color: #8f7852; background: linear-gradient(110deg, #4b4634, #353b2e); box-shadow: inset 3px 0 0 #dab17a; color: #f0ddb4; }
 .preset-list small, .preset-list .preset-category { font-size: 11px; color: #9da99b; margin-top: 4px; }
+.preset-list > button.active .preset-category, .preset-list > button.selected .preset-category, .preset-list > button[aria-selected="true"] .preset-category, .preset-item.active .preset-category, .preset-button.active .preset-category { color: #d0d7c5; }
 .preset-list .preset-title, .preset-list strong { font-size: 14px; font-weight: 500; }
 .preset-list .empty, .empty-state, .loading-note { padding: 17px 10px; color: #a6b1a3; font-size: 14px; }
 .library-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #3e463b; padding: 13px 0; margin-top: 6px; gap: 8px; }
@@ -175,13 +176,15 @@ kbd { display: inline-block; font-family: inherit; font-size: 11px; padding: 0 4
 .keyboard-navigation button:disabled { opacity: .45; cursor: default; }
 .keyboard { position: relative; display: flex; min-width: 560px; height: 164px; margin: 0 auto; user-select: none; -webkit-user-select: none; touch-action: none; }
 .key, .piano-key { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; touch-action: none; border-radius: 0 0 5px 5px; padding: 0 0 12px; font-size: 11px; font-weight: 500; }
-.key.white, .white-key, .piano-key.white { flex: 1; height: 158px; min-width: 0; background: linear-gradient(90deg, #d3d0ba, #ece9d6 15%, #eae7d4 80%, #c5c4ad); color: #858574; border: 1px solid #c1c0a8; border-top: 0; box-shadow: inset 0 10px 8px #0005, inset 0 -7px 0 #c5c5af, inset 0 -8px 0 #eeeed9, 0 5px 3px #000b; z-index: 1; }
+.key.white, .white-key, .piano-key.white { flex: 1; height: 158px; min-width: 0; background: linear-gradient(90deg, #d3d0ba, #ece9d6 15%, #eae7d4 80%, #c5c4ad); color: #394330; border: 1px solid #c1c0a8; border-top: 0; box-shadow: inset 0 10px 8px #0005, inset 0 -7px 0 #c5c5af, inset 0 -8px 0 #eeeed9, 0 5px 3px #000b; z-index: 1; }
 .key.black, .black-key, .piano-key.black { position: absolute; top: 0; width: 2.3%; height: 99px; z-index: 2; border: 1px solid #070c09; border-top: 0; color: #9caa95; background: linear-gradient(90deg, #161b16, #2c352b 17%, #1b241a 28%, #1a2219 75%, #080c08); box-shadow: inset 0 -8px 0 #080c08, inset 0 -9px 0 #404a35, 2px 3px 3px #0007; padding-bottom: 13px; }
 .key.white:hover, .white-key:hover, .piano-key.white:hover { background: linear-gradient(90deg, #d1c9aa, #f0e4be 15%, #ebdfb9 80%, #bfb69b); }
 .key.black:hover, .black-key:hover, .piano-key.black:hover { background: linear-gradient(90deg, #242d20, #3c4830 17%, #273420 75%, #111a0c); }
 .key.active, .key.pressed, .key[aria-pressed="true"], .piano-key.active, .piano-key.pressed, .white-key.active, .black-key.active { background: linear-gradient(#c5a96d, #e7c88b) !important; color: #473e29; box-shadow: inset 0 8px 14px #0005, inset 0 -3px #bda06a; transform: translateY(2px); }
 .key.black.active, .key.black.pressed, .key.black[aria-pressed="true"], .black-key.active { background: linear-gradient(#8d6f38, #b69550) !important; box-shadow: inset 0 -4px #63502e; }
 .key .key-note, .piano-key .key-note { font-size: 9px; opacity: .8; margin-top: 2px; }
+.key.white .key-note, .white-key .key-note, .piano-key.white .key-note { opacity: 1; }
+.key.white:focus-visible, .white-key:focus-visible, .piano-key.white:focus-visible { outline: 3px solid #29332a; outline-offset: -4px; }
 .instrument-footer { display: flex; justify-content: space-between; gap: 16px; color: #8e947c; font-size: 9px; letter-spacing: 1.2px; padding: 10px 23px 8px; background: #191f16; text-transform: uppercase; }
 .footer-center { color: #b7af8e; letter-spacing: 3px; }
 .page-footer { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 17px 3px 0; }

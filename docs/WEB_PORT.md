@@ -135,6 +135,7 @@ node web/tests/advanced.mjs web/dist
 node web/tests/patch-format.mjs web/dist
 node web/tests/worklet.mjs
 node web/tests/audio-client.mjs
+node web/tests/app-state.mjs
 python3 -m http.server 8080 --directory web/dist
 ```
 

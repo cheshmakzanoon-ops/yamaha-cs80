@@ -60,6 +60,7 @@ jobs:
           node web/tests/patch-format.mjs web/dist
           node web/tests/worklet.mjs
           node web/tests/audio-client.mjs
+          node web/tests/app-state.mjs
       - name: Upload downloadable web build
         uses: actions/upload-artifact@v5
         with:
