@@ -1,0 +1,400 @@
+import { SynthAudio } from './audio-client.js';
+import { choicesFor, friendlyLabel, browserSupport, controlDescription } from './control-schema.js';
+import { encodePatch, decodePatch } from './patch-format.js';
+import { setupStudio } from './studio.js';
+
+const $ = (id) => document.getElementById(id);
+const audio = new SynthAudio();
+let metadata;
+let state;
+let selectedPreset = 222;
+let loading = false;
+let demoEnd = 0;
+let midiAccess;
+let studio;
+const controls = new Map();
+const pendingParameters = new Map();
+let parameterFrame = 0;
+
+function showError(message) {
+  $('error-message').textContent = message || '';
+  $('error-message').hidden = !message;
+}
+
+function describePreset(index) {
+  document.querySelectorAll('[data-preset]').forEach((button) => {
+    const selected = Number(button.dataset.preset) === index;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+  const preset = metadata?.presets[index];
+  if (!preset) {
+    $('preset-name').textContent = 'Custom patch';
+    $('preset-description').textContent = 'Your saved browser instrument settings.';
+    $('preset-number').textContent = '';
+    return;
+  }
+  $('preset-name').textContent = preset.name + (state?.modified && state.preset === index ? ' · edited' : '');
+  $('preset-description').textContent = preset.description;
+  $('preset-number').textContent = String(index + 1).padStart(4, '0');
+}
+
+function updateState(next) {
+  if (!next) return;
+  state = next;
+  selectedPreset = next.preset;
+  for (const definition of metadata.params) {
+    for (const control of controls.get(definition.index) || []) {
+      const value = next.values[definition.index];
+      if (control.input.type === 'range') { control.input.value = toSlider(value, definition); control.input.setAttribute('aria-valuetext', formatValue(value, definition)); }
+      else control.input.value = String(Math.round(value));
+      control.output.textContent = formatValue(value, definition);
+    }
+  }
+  describePreset(selectedPreset);
+  updateModelLabels();
+  studio?.update(next);
+}
+
+function updateModelLabels() {
+  if (!state) return;
+  const values = Object.fromEntries(metadata.params.map((definition) => [definition.id, state.values[definition.index]]));
+  for (const definition of metadata.params) {
+    if (!/^fx[1-4]_param_[abcd]$/.test(definition.id)) continue;
+    for (const control of controls.get(definition.index) || []) control.label.textContent = friendlyLabel(definition, values);
+  }
+}
+
+function formatValue(value, definition) {
+  if (!Number.isFinite(value)) return '—';
+  const choices = choicesFor(definition);
+  if (choices) return choices[Math.round(value)] ?? String(Math.round(value));
+  if (definition.unit === 'Hz') return value >= 1000 ? `${(value / 1000).toFixed(2)} kHz` : `${value.toFixed(value < 10 ? 2 : 1)} Hz`;
+  if (definition.unit === 's') return value < 1 ? `${Math.round(value * 1000)} ms` : `${value.toFixed(2)} s`;
+  return `${value.toFixed(definition.max - definition.min > 100 ? 0 : 2)}${definition.unit ? ` ${definition.unit}` : ''}`;
+}
+
+
+function toSlider(value, definition) {
+  const normalized = Math.min(1, Math.max(0, (value - definition.min) / (definition.max - definition.min)));
+  return Math.pow(normalized, definition.skew || 1) * 1000;
+}
+
+function fromSlider(value, definition) {
+  return definition.min + Math.pow(value / 1000, 1 / (definition.skew || 1)) * (definition.max - definition.min);
+}
+
+function queueParameter(index, value) {
+  pendingParameters.set(index, value);
+  if (parameterFrame) return;
+  parameterFrame = requestAnimationFrame(() => {
+    parameterFrame = 0;
+    flushParameters();
+  });
+}
+
+function flushParameters() {
+  if (parameterFrame) cancelAnimationFrame(parameterFrame);
+  parameterFrame = 0;
+  for (const [parameter, next] of pendingParameters) audio.send('param', { index: parameter, value: next });
+  pendingParameters.clear();
+}
+
+function controlFor(definition, prefix) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'control';
+  const label = document.createElement('label');
+  label.className = 'control-label';
+  label.textContent = friendlyLabel(definition);
+  const support = browserSupport(definition, metadata.browserFeatures);
+  wrapper.title = support.available ? controlDescription(definition, metadata.browserFeatures) : support.reason;
+  const choices = choicesFor(definition);
+  const input = document.createElement(choices ? 'select' : 'input');
+  input.id = `${prefix}-${definition.id}`;
+  label.htmlFor = input.id;
+  input.dataset.param = definition.id;
+  input.disabled = true;
+  const output = document.createElement('output');
+  output.className = 'control-value';
+  output.htmlFor = input.id;
+  if (choices) choices.forEach((choice, i) => input.add(new Option(choice, i)));
+  else { input.type = 'range'; input.min = '0'; input.max = '1000'; input.step = '1'; }
+  if (choices && support.unsupportedValues) for (const option of input.options) option.disabled = support.unsupportedValues.includes(Number(option.value));
+  const initial = definition.default;
+  input.value = choices ? String(Math.round(initial)) : toSlider(initial, definition);
+  if (!choices) input.setAttribute('aria-valuetext', formatValue(initial, definition));
+  output.textContent = formatValue(initial, definition);
+  input.addEventListener('input', () => {
+    const value = choices ? Number(input.value) : fromSlider(Number(input.value), definition);
+    if (state) { state.values[definition.index] = value; state.modified = true; }
+    for (const other of controls.get(definition.index) || []) {
+      other.input.value = input.value;
+      other.output.textContent = formatValue(value, definition);
+      if (other.input.type === 'range') other.input.setAttribute('aria-valuetext', formatValue(value, definition));
+    }
+    describePreset(selectedPreset);
+    if (/^fx[1-4]_(ext_)?model$/.test(definition.id)) updateModelLabels();
+    if (definition.id === 'tuning_mode') studio?.update(state);
+    queueParameter(definition.index, value);
+  });
+  if (!controls.has(definition.index)) controls.set(definition.index, []);
+  controls.get(definition.index).push({ input, output, label, readOnly: definition.readOnly || !support.available });
+  wrapper.append(label, input, output);
+  return wrapper;
+}
+
+function renderControls() {
+  const performance = new Set(['brilliance', 'resonance', 'mix', 'detune', 'master_sustain', 'portamento', 'macro1', 'macro2', 'macro3', 'macro4', 'voice_mode', 'oversampling']);
+  for (const kind of ['performance', 'sound', 'effects', 'all']) {
+    const container = $(`controls-${kind}`);
+    const groups = new Map();
+    const defs = metadata.params.filter((d) => kind === 'all' || (kind === 'performance' && performance.has(d.id)) || (kind === 'sound' && d.channel) || (kind === 'effects' && (d.group === 'FX' || d.group === 'CHORUS')));
+    for (const definition of defs) {
+      const key = (definition.channel ? `Layer ${definition.channel === 1 ? 'I' : 'II'} · ` : '') + definition.group;
+      if (!groups.has(key)) {
+        const group = document.createElement('section');
+        group.className = 'control-group';
+        const title = document.createElement('h3');
+        title.textContent = key;
+        const grid = document.createElement('div');
+        grid.className = 'control-grid';
+        grid.style.gridColumn = '1 / -1';
+        group.append(title, grid);
+        container.append(group);
+        groups.set(key, grid);
+      }
+      groups.get(key).append(controlFor(definition, kind));
+    }
+  }
+}
+
+function filterPresets() {
+  const query = $('preset-search').value.toLocaleLowerCase().trim();
+  const category = $('category-filter').value;
+  const matches = metadata.presets.filter((preset) => (!category || preset.category === category) && (!query || `${preset.name} ${preset.description} ${preset.tags.join(' ')}`.toLocaleLowerCase().includes(query)));
+  $('preset-count').textContent = `${matches.length.toLocaleString()} / ${metadata.presets.length.toLocaleString()} sounds`;
+  const fragment = document.createDocumentFragment();
+  for (const preset of matches) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'preset-item';
+    button.disabled = loading;
+    button.dataset.preset = preset.index;
+    button.setAttribute('aria-pressed', String(preset.index === selectedPreset));
+    button.classList.toggle('active', preset.index === selectedPreset);
+    const name = document.createElement('span');
+    name.className = 'preset-title';
+    name.textContent = preset.name;
+    const categoryLabel = document.createElement('span');
+    categoryLabel.className = 'preset-category';
+    categoryLabel.textContent = preset.category;
+    button.append(name, categoryLabel);
+    button.addEventListener('click', () => choosePreset(preset.index));
+    fragment.append(button);
+  }
+  if (!matches.length) {
+    const empty = document.createElement('p');
+    empty.className = 'empty-state';
+    empty.textContent = 'No matching sounds. Try a different name, category, or playing technique.';
+    fragment.append(empty);
+  }
+  $('preset-list').replaceChildren(fragment);
+}
+
+async function choosePreset(index) {
+  if (loading) return;
+  stopDemo();
+  selectedPreset = index;
+  describePreset(index);
+  if (audio.ready) {
+    pendingParameters.clear();
+    try { await audio.request('preset', { index }); } catch (error) { updateState(state); showError(error.message); }
+  }
+}
+
+function setLibraryEnabled(enabled) {
+  for (const button of document.querySelectorAll('[data-preset]')) button.disabled = !enabled;
+  $('preset-search').disabled = !enabled;
+  $('category-filter').disabled = !enabled;
+}
+
+function setEnabled(enabled) {
+  for (const group of controls.values()) for (const control of group) control.input.disabled = !enabled || control.readOnly;
+  for (const id of ['panic', 'demo', 'session-save', 'session-load']) $(id).disabled = !enabled;
+}
+
+async function toggleAudio() {
+  if (loading) return;
+  showError('');
+  if (audio.ready && audio.context.state === 'running') {
+    stopDemo();
+    await audio.pause().catch((error) => showError(error.message));
+    return;
+  }
+  const desired = selectedPreset;
+  const previous = state;
+  loading = true;
+  setLibraryEnabled(false);
+  $('start-audio').disabled = true;
+  $('start-audio').textContent = 'Loading instrument…';
+  try {
+    const firstStart = !audio.ready;
+    if (firstStart) pendingParameters.clear();
+    await audio.start();
+    if (firstStart && previous && previous.preset === desired) await audio.request('patch', previous);
+    else if (firstStart && metadata.presets[desired] && desired !== metadata.defaultPreset) await audio.request('preset', { index: desired });
+    setEnabled(true);
+    $('sample-rate').textContent = `${(audio.context.sampleRate / 1000).toFixed(1)} kHz`;
+  } catch (error) { showError(error.message); setEnabled(audio.ready); }
+  finally {
+    loading = false;
+    setLibraryEnabled(true);
+    $('start-audio').disabled = false;
+    $('start-audio').textContent = audio.ready && audio.context?.state === 'running' ? 'Pause audio' : 'Start audio';
+  }
+}
+
+function stopDemo() {
+  clearTimeout(demoEnd);
+  demoEnd = 0;
+  $('demo').textContent = 'Play phrase';
+  $('demo').setAttribute('aria-pressed', 'false');
+  audio.send('panic');
+  document.dispatchEvent(new CustomEvent('cs80-panic'));
+}
+
+function playDemo() {
+  if (!audio.ready || audio.context.state !== 'running') return;
+  if (demoEnd) return stopDemo();
+  stopDemo();
+  const start = audio.context.currentTime + 0.12;
+  const notes = [60, 67, 70, 74, 72, 67, 63, 58, 60];
+  const events = [];
+  notes.forEach((note, i) => {
+    const time = start + i * 0.45;
+    events.push({ kind: 'on', note, velocity: 0.65 + (i % 3) * 0.06, time });
+    events.push({ kind: 'off', note, time: time + 0.37 });
+  });
+  audio.send('schedule', { events });
+  $('demo').textContent = 'Stop phrase';
+  $('demo').setAttribute('aria-pressed', 'true');
+  demoEnd = setTimeout(() => { demoEnd = 0; $('demo').textContent = 'Play phrase'; $('demo').setAttribute('aria-pressed', 'false'); }, 4500);
+}
+
+async function connectMidi() {
+  if (!navigator.requestMIDIAccess) { showError('Web MIDI is unavailable in this browser. Use the on-screen keyboard, or try Chrome or Edge for a USB MIDI controller.'); return; }
+  try {
+    midiAccess ||= await navigator.requestMIDIAccess({ sysex: false });
+    const bind = () => {
+      let connected = 0;
+      for (const input of midiAccess.inputs.values()) {
+        if (input.state === 'connected') connected++;
+        input.onmidimessage = ({ data }) => { if (audio.ready && audio.context.state === 'running') audio.send('midi', { data: Array.from(data) }); };
+      }
+      $('midi-connect').textContent = connected ? `MIDI · ${connected} connected` : 'MIDI · connect a controller';
+    };
+    midiAccess.onstatechange = (event) => { if (event.port?.state === 'disconnected') stopDemo(); bind(); };
+    bind();
+    showError('');
+  } catch (error) { showError(`MIDI access was not enabled: ${error.message}`); }
+}
+
+async function saveSession() {
+  try {
+    flushParameters();
+    const snapshot = await audio.request('state');
+    const patch = encodePatch(snapshot, metadata, audio.volume);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(patch, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = `${patch.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.cs80.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) { showError(error.message); }
+}
+
+async function loadSession(file) {
+  if (!file) return;
+  try {
+    if (file.size > 256 * 1024) throw new Error('This patch file is too large (maximum 256 KB).');
+    const patch = decodePatch(JSON.parse(await file.text()), metadata);
+    flushParameters();
+    const restored = await audio.request('patch', patch);
+    studio?.update(restored, { replaceDraft: true });
+    stopDemo();
+    if (Number.isFinite(patch.outputGain)) { audio.setVolume(patch.outputGain); $('output-gain').value = Math.round(audio.volume * 100); $('output-gain-value').textContent = `${Math.round(audio.volume * 100)}%`; }
+    showError('');
+  } catch (error) { showError(`Patch could not be loaded: ${error.message}`); }
+  finally { $('session-file').value = ''; }
+}
+
+function setupTabs() {
+  const tabs = [...document.querySelectorAll('[data-tab]')];
+  function activate(tab) {
+    for (const button of tabs) {
+      const selected = button === tab;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+      $(`panel-${button.dataset.tab}`).hidden = !selected;
+    }
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => activate(tab));
+    tab.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const target = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      activate(tabs[target]); tabs[target].focus();
+    });
+  });
+}
+
+async function main() {
+  setEnabled(false);
+  $('start-audio').disabled = true;
+  const response = await fetch(new URL('./metadata.json', import.meta.url));
+  if (!response.ok) throw new Error('The preset library could not be downloaded. Reload after the site finishes publishing.');
+  metadata = await response.json();
+  selectedPreset = metadata.defaultPreset;
+  for (const category of [...new Set(metadata.presets.map((preset) => preset.category))].sort()) $('category-filter').add(new Option(category, category));
+  renderControls(); filterPresets(); describePreset(selectedPreset);
+  studio = setupStudio({ audio, metadata, createControl: controlFor, showError });
+  setupTabs();
+  $('preset-search').addEventListener('input', filterPresets);
+  $('category-filter').addEventListener('change', filterPresets);
+  $('start-audio').addEventListener('click', toggleAudio);
+  $('start-audio').disabled = false;
+  $('panic').addEventListener('click', stopDemo);
+  $('demo').addEventListener('click', playDemo);
+  $('midi-connect').addEventListener('click', connectMidi);
+  $('output-gain').value = Math.round(audio.volume * 100);
+  $('output-gain-value').textContent = `${Math.round(audio.volume * 100)}%`;
+  $('output-gain').addEventListener('input', () => { audio.setVolume(Number($('output-gain').value) / 100); $('output-gain-value').textContent = `${Math.round(audio.volume * 100)}%`; });
+  $('session-save').addEventListener('click', saveSession);
+  $('session-load').addEventListener('click', () => $('session-file').click());
+  $('session-file').addEventListener('change', () => loadSession($('session-file').files[0]));
+  audio.addEventListener('state', ({ detail }) => updateState(detail));
+  audio.addEventListener('error', ({ detail }) => { showError(detail); setEnabled(false); $('start-audio').textContent = 'Start audio'; });
+  audio.addEventListener('warning', ({ detail }) => showError(detail));
+  audio.addEventListener('meter', ({ detail }) => {
+    $('voice-count').textContent = `${detail.voices} voices`;
+    $('performance-readout').textContent = detail.peak > 0.00001 ? `Output ${Math.max(-96, 20 * Math.log10(detail.peak * audio.volume)).toFixed(1)} dBFS` : 'Ready to play';
+  });
+  audio.addEventListener('status', ({ detail }) => {
+    $('status-light').classList.toggle('active', detail === 'running');
+    $('audio-status').textContent = { loading: 'Loading the circuit engine…', running: 'Audio running', suspended: 'Audio paused', closed: 'Audio stopped' }[detail] || detail;
+    if (!loading) $('start-audio').textContent = detail === 'running' ? 'Pause audio' : 'Start audio';
+  });
+  window.addEventListener('blur', stopDemo);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopDemo(); });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') stopDemo(); });
+  const { setupKeyboard } = await import('./keyboard.js');
+  setupKeyboard({ audio });
+  fetch(new URL('./build-info.json', import.meta.url)).then((r) => r.json()).then((info) => {
+    const provenance = $('source-version');
+    if (provenance) provenance.textContent = `Engine ${metadata.revision} · ${info.sourceCommit.slice(0, 7)}`;
+    $('source-link').href = info.sourceUrl;
+  }).catch(() => {});
+}
+
+main().catch((error) => { showError(error.message); $('audio-status').textContent = 'Unable to load instrument'; });

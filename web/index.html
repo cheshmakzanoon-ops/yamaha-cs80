@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171b1b">
+  <meta name="description" content="Play the CS-80 Reference synthesizer in your browser. The original C++ circuit engine, 1,023 factory sounds, expressive MIDI, and cinematic effects.">
+  <title>CS-80 Reference · Browser Instrument</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#instrument">Skip to instrument</a>
+  <header class="page-header">
+    <a class="wordmark" href="./" aria-label="CS-80 Reference home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>CS-80 <strong>REFERENCE</strong></span></a>
+    <nav aria-label="Project links">
+      <a href="https://github.com/cheshmakzanoon-ops/yamaha-cs80/releases/latest" target="_blank" rel="noopener noreferrer">Desktop version <span class="sr-only">(opens a new tab)</span></a>
+      <a id="source-link" href="https://github.com/cheshmakzanoon-ops/yamaha-cs80" target="_blank" rel="noopener noreferrer">Source <span class="sr-only">(opens a new tab)</span></a>
+    </nav>
+  </header>
+
+  <main id="instrument" class="workspace" tabindex="-1">
+    <div class="workspace-heading">
+      <div><p class="eyebrow">A circuit instrument, now in your browser</p><h1>A little analog. <span>A lot of possibility.</span></h1></div>
+      <div class="engine-label"><span class="engine-glyph" aria-hidden="true">≋</span><span>Original C++ engine<small>WebAssembly edition</small></span></div>
+    </div>
+
+    <section class="instrument" aria-label="CS-80 synthesizer">
+      <div class="instrument-body">
+        <div class="top-bar">
+          <div class="instrument-identity"><span class="model-name">CS-80</span><span class="model-subtitle">REFERENCE EDITION</span></div>
+          <div class="transport">
+            <button id="start-audio" class="button primary start-button" type="button"><span class="power-symbol" aria-hidden="true">⏻</span> Start audio</button>
+            <button id="demo" class="button" type="button" aria-pressed="false">Play phrase</button>
+          </div>
+          <div class="connection-state"><span class="status-light" id="status-light" aria-hidden="true"></span><span id="audio-status" role="status" aria-live="polite">Audio off</span></div>
+          <div class="top-actions"><button id="midi-connect" class="button quiet" type="button">Connect MIDI</button><button id="panic" class="button panic-button" type="button" title="Stop all notes and clear effects">Panic</button></div>
+        </div>
+
+        <div id="error-message" class="error-message" role="alert" hidden></div>
+        <div class="instrument-content">
+          <aside class="library" aria-labelledby="library-title">
+            <div class="section-title"><h2 id="library-title">Sound library</h2><span id="preset-count" class="count-label">1,023 sounds</span></div>
+            <label class="search-field" for="preset-search"><span class="search-icon" aria-hidden="true"></span><input id="preset-search" type="search" autocomplete="off" placeholder="Find a sound…" aria-label="Search factory sounds"></label>
+            <label class="sr-only" for="category-filter">Sound category</label>
+            <select id="category-filter"><option value="">All categories</option></select>
+            <div id="preset-list" class="preset-list" aria-label="Factory presets"><p class="loading-note">Loading the sound library…</p></div>
+            <div class="library-footer"><span class="library-caption">Your patch</span><div class="session-actions"><button id="session-save" class="text-button" type="button">Save</button><span aria-hidden="true">/</span><button id="session-load" class="text-button" type="button">Open</button></div><input id="session-file" class="sr-only" type="file" accept=".json,application/json" aria-label="Open a saved browser patch" tabindex="-1"></div>
+          </aside>
+
+          <div class="synth-panel">
+            <div class="preset-display">
+              <div class="preset-display-copy"><p class="display-caption">Current sound <span id="preset-number" class="preset-number"></span></p><h2 id="preset-name">CS-80 Reference</h2><p id="preset-description">Choose a sound, start audio, and make it your own.</p></div>
+              <div class="display-decoration" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            </div>
+
+            <div class="panel-tabs" role="tablist" aria-label="Synthesizer sections">
+              <button id="tab-performance" class="panel-tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-performance" data-tab="performance">Perform</button>
+              <button id="tab-sound" class="panel-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-sound" data-tab="sound" tabindex="-1">Sound</button>
+              <button id="tab-effects" class="panel-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-effects" data-tab="effects" tabindex="-1">Effects</button>
+              <button id="tab-all" class="panel-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-all" data-tab="all" tabindex="-1">All controls</button>
+              <button id="tab-help" class="panel-tab help-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-help" data-tab="help" tabindex="-1">Guide</button>
+            </div>
+
+            <section id="panel-performance" class="tab-panel" role="tabpanel" aria-labelledby="tab-performance">
+              <div class="panel-heading"><h3>Make it move</h3><p>Shape the tone and expression as you play.</p></div>
+              <div id="controls-performance" class="control-grid"></div>
+            </section>
+            <section id="panel-sound" class="tab-panel" role="tabpanel" aria-labelledby="tab-sound" hidden>
+              <div class="panel-heading"><h3>Two layers. One voice.</h3><p>Oscillators, filters, and envelopes for both ranks.</p></div>
+              <div id="controls-sound" class="control-grid"></div>
+            </section>
+            <section id="panel-effects" class="tab-panel" role="tabpanel" aria-labelledby="tab-effects" hidden>
+              <div class="panel-heading"><h3>Give it space</h3><p>The instrument’s chorus and four-slot effects rack.</p></div>
+              <div id="controls-effects" class="control-grid"></div>
+            </section>
+            <section id="panel-all" class="tab-panel" role="tabpanel" aria-labelledby="tab-all" hidden>
+              <div class="panel-heading"><h3>The whole instrument</h3><p>Explore every available engine parameter.</p></div>
+              <div id="controls-all" class="control-grid all-controls"></div>
+            </section>
+            <section id="panel-help" class="tab-panel help-panel" role="tabpanel" aria-labelledby="tab-help" hidden>
+              <div class="panel-heading"><h3>Take a seat. Play something.</h3><p>Everything happens here, in your browser.</p></div>
+              <div class="help-grid">
+                <article><h4>Start with a sound</h4><p>Select a preset from the library, then press <strong>Start audio</strong>. Use <strong>Play phrase</strong> to hear the selected sound.</p></article>
+                <article><h4>Use your keys</h4><p>Play with the onscreen keyboard or your computer keyboard. White notes use <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd>; black notes use <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd>.</p></article>
+                <article><h4>Bring a controller</h4><p>Press <strong>Connect MIDI</strong> to use a MIDI keyboard in a supporting browser. Note velocity, pitch bend, sustain, and aftertouch reach the synth engine.</p></article>
+                <article><h4>Keep your patch</h4><p><strong>Save</strong> downloads your current browser patch. <strong>Open</strong> recalls it. Desktop plug-in state files use a different format.</p></article>
+                <article><h4>Find your balance</h4><p>This is the full circuit engine. Demanding sounds and high quality settings need more processing power. Use fewer simultaneous notes if your device struggles.</p></article>
+                <article><h4>A fresh start</h4><p><strong>Panic</strong> stops held notes and clears effect tails. Browsers may pause audio when a tab goes into the background; return here to resume.</p></article>
+              </div>
+            </section>
+
+            <div class="panel-status"><span class="status-item"><span class="status-key">VOICES</span><strong id="voice-count">0</strong></span><span class="status-item"><span class="status-key">AUDIO</span><strong id="sample-rate">—</strong></span><span id="performance-readout" class="performance-readout" aria-live="off">Ready when you are</span></div>
+          </div>
+        </div>
+
+        <div class="performance-strip">
+          <div class="keyboard-heading"><h2>Keyboard</h2><span>Click, touch, or use your computer keys</span></div>
+          <div class="octave-control"><span class="small-label">OCTAVE</span><div class="stepper"><button id="octave-down" type="button" aria-label="Lower keyboard by one octave">−</button><output id="octave-value" aria-live="polite">3</output><button id="octave-up" type="button" aria-label="Raise keyboard by one octave">+</button></div></div>
+          <label class="output-control" for="output-gain"><span class="small-label">OUTPUT <output id="output-gain-value" for="output-gain">70%</output></span><input id="output-gain" type="range" min="0" max="100" step="1" value="70" aria-label="Output volume"></label>
+        </div>
+        <div id="keyboard-navigation" class="keyboard-navigation" aria-label="Keyboard view" hidden><button id="keyboard-view-lower" type="button" aria-controls="keyboard">← Show lower keys</button><button id="keyboard-view-higher" type="button" aria-controls="keyboard">Show higher keys →</button></div>
+        <div class="keyboard-bed"><div id="keyboard" class="keyboard" aria-label="Playable piano keyboard"></div></div>
+        <div class="instrument-footer"><span>Polyphonic circuit synthesizer</span><span class="footer-center">CS-80 REFERENCE</span><span>Built for listening</span></div>
+      </div>
+    </section>
+
+    <footer class="page-footer"><p>An independent instrument inspired by the Yamaha CS-80. Not affiliated with Yamaha.<br><a href="./LICENSE.txt">AGPL v3</a> · CS-80 Reference contributors · Provided without warranty.</p><p id="source-version">WebAssembly · Runs on your device</p></footer>
+  </main>
+  <noscript><div class="noscript">This instrument needs JavaScript and WebAssembly. Please enable JavaScript to play.</div></noscript>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

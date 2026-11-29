@@ -1,0 +1,94 @@
+name: CS-80 WebAssembly / GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/core/**'
+      - 'src/experimental/**'
+      - 'src/reference/**'
+      - 'web/**'
+      - 'scripts/build-web.py'
+      - 'scripts/test-web*'
+      - '.github/workflows/web-pages.yml'
+      - 'LICENSE'
+  pull_request:
+    paths:
+      - 'src/core/**'
+      - 'src/experimental/**'
+      - 'src/reference/**'
+      - 'web/**'
+      - 'scripts/build-web.py'
+      - 'scripts/test-web*'
+      - '.github/workflows/web-pages.yml'
+      - 'LICENSE'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cs80-web-pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Compile and validate the real synthesizer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the pinned Emscripten SDK
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/cs80-emsdk"
+          "$RUNNER_TEMP/cs80-emsdk/emsdk" install 7.0.1
+          "$RUNNER_TEMP/cs80-emsdk/emsdk" activate 7.0.1
+      - name: Build WebAssembly and the static instrument
+        shell: bash
+        run: |
+          source "$RUNNER_TEMP/cs80-emsdk/emsdk_env.sh"
+          python3 scripts/build-web.py
+      - name: Exercise WebAssembly rendering and browser protocol
+        shell: bash
+        run: |
+          node web/tests/smoke.mjs web/dist
+          node web/tests/advanced.mjs web/dist
+          node web/tests/patch-format.mjs web/dist
+          node web/tests/worklet.mjs
+          node web/tests/audio-client.mjs
+      - name: Upload downloadable web build
+        uses: actions/upload-artifact@v5
+        with:
+          name: cs80-web-${{ github.sha }}
+          path: web/dist/
+          if-no-files-found: error
+      - name: Upload GitHub Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: web/dist
+
+  deploy:
+    name: Publish the browser instrument
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # One-time repository setup: Settings > Pages > Source > GitHub Actions.
+      # GITHUB_TOKEN intentionally cannot grant itself Pages administration.
+      - uses: actions/configure-pages@v5
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

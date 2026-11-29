@@ -13,3 +13,7 @@ build-compat-gates/
 # Python runtime caches are generated locally.
 __pycache__/
 *.py[cod]
+
+# Reproducible browser build and local web verification output.
+web/dist/
+web/test-results/

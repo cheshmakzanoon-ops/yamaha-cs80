@@ -1,0 +1,76 @@
+.studio-panel { font-size: 14px; }
+.studio-panel .panel-heading { align-items: flex-start; }
+.studio-panel .panel-heading p { max-width: 340px; line-height: 1.5; }
+.studio-section { margin-bottom: 26px; }
+.studio-section + .studio-section { border-top: 1px solid var(--edge); padding-top: 21px; }
+.studio-section-title { margin: 20px 0 9px; color: var(--cream); font-size: 15px; font-weight: 600; }
+.studio-note { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 9px 0 15px; }
+.studio-readiness { padding: 10px 14px; border: 1px solid #66543a; border-radius: 5px; color: var(--amber-light); background: #302b23; }
+.studio-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.studio-fieldset:disabled { opacity: .65; }
+.studio-savebar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; background: #242b26; border: 1px solid #485043; border-radius: 6px; }
+.studio-savebar .button { font-size: 12px; }
+.studio-edit-status { flex: 1 1 170px; color: var(--amber-light); font-size: 13px; line-height: 1.5; }
+.studio-routes { display: grid; gap: 8px; }
+.studio-route { display: grid; grid-template-columns: 24px repeat(4, minmax(0, 1fr)) minmax(90px, .9fr); align-items: center; gap: 8px; padding: 10px 8px; background: #252d27; border: 1px solid #3f493f; border-radius: 5px; }
+.studio-route-number { align-self: start; padding-top: 29px; color: var(--amber); font-size: 12px; font-family: ui-monospace, monospace; }
+.studio-field { display: flex; min-width: 0; flex-direction: column; gap: 8px; color: var(--text); font-size: 12px; line-height: 1.3; }
+.studio-field input, .studio-field select, .studio-points input { min-width: 0; width: 100%; min-height: 38px; padding: 7px 8px; border: 1px solid #596153; border-radius: 4px; background: #151d17; color: var(--text); font-size: 13px; }
+.studio-field select { text-overflow: ellipsis; padding-right: 4px; }
+.studio-field input[type=file] { padding: 8px; font-size: 12px; }
+.studio-field input[type=file]::file-selector-button { border: 1px solid #626b5c; border-radius: 3px; background: #394334; color: var(--cream); padding: 6px 8px; margin-right: 9px; cursor: pointer; }
+.studio-route .control { border: 0; padding: 0; background: transparent; }
+.studio-route .control label { margin: 0 0 10px; font-size: 12px; }
+.studio-route .control output { margin: 5px 0 0; font-size: 12px; }
+.studio-route .control input { width: 100%; }
+.studio-details { margin-top: 14px; border: 1px solid #465040; border-radius: 5px; background: #202820; }
+.studio-details > summary { padding: 13px 14px; font-size: 14px; color: var(--cream); cursor: pointer; }
+.studio-details[open] > summary { border-bottom: 1px solid #3e483b; margin-bottom: 14px; }
+.studio-details > .studio-note { margin: 12px 14px 15px; }
+.studio-parameter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 13px 0; }
+.studio-details .studio-parameter-grid { margin: 14px; }
+.studio-shape-settings { padding: 0 14px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 12px; align-items: start; }
+.studio-shape-settings .control { padding: 0; border: 0; background: transparent; }
+.studio-shape-settings .control label { margin-bottom: 12px; font-size: 12px; }
+.studio-shape-settings .control output { font-size: 12px; }
+.studio-graph { display: block; width: calc(100% - 28px); height: auto; min-height: 130px; margin: 18px 14px 14px; border: 1px solid #424e3f; border-radius: 5px; background: #141d17; }
+.studio-graph-grid { stroke: #39493a; stroke-width: 1; }
+.studio-graph-label { fill: #b7c3ae; font-size: 12px; font-family: inherit; }
+.studio-graph-loop { fill: #d6b875; opacity: .1; }
+.studio-graph-curve { stroke: var(--amber); stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.studio-graph-point { fill: #e9d49e; stroke: #162118; stroke-width: 1.5; }
+.studio-points-scroll { max-height: 245px; overflow: auto; margin: 0 14px; }
+.studio-points { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.studio-points th { text-align: left; color: var(--muted); font-weight: 500; padding: 8px 6px; }
+.studio-points thead th { position: sticky; top: 0; background: #202820; z-index: 1; }
+.studio-points th:first-child { width: 47px; }
+.studio-points td { padding: 4px 6px; }
+.studio-points input { min-height: 35px; }
+.studio-points input:read-only { color: #a8b0a1; background: #253025; }
+.studio-tempo { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.studio-tempo .studio-field { flex: 0 1 155px; }
+.studio-tempo .studio-note { margin-bottom: 8px; }
+.studio-file-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.studio-file-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+@media (max-width: 1250px) {
+  .studio-route { grid-template-columns: 22px repeat(2, minmax(0, 1fr)); }
+  .studio-route-number { grid-row: 1 / span 3; }
+  .studio-route > .control { grid-column: 2 / span 2; display: grid; grid-template-columns: minmax(130px, 1fr) 2fr 50px; align-items: center; gap: 10px; }
+  .studio-route > .control label, .studio-route > .control output { margin: 0; }
+  .studio-shape-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .studio-panel .panel-heading { flex-direction: column; gap: 7px; }
+  .studio-savebar { align-items: stretch; }
+  .studio-edit-status { flex-basis: 100%; }
+  .studio-savebar .button { flex: 1 1 auto; }
+  .studio-route > .control { grid-template-columns: 1fr 1.3fr 40px; }
+  .studio-route > .control label { font-size: 11px; }
+  .studio-field input, .studio-field select, .studio-points input { font-size: 16px; }
+  .studio-parameter-grid, .studio-file-grid { grid-template-columns: minmax(0, 1fr); }
+  .studio-shape-settings { padding: 0 10px; gap: 14px 9px; }
+  .studio-points-scroll { margin: 0 7px; }
+  .studio-points th:first-child { width: 40px; }
+  .studio-points th, .studio-points td { padding-left: 3px; padding-right: 3px; }
+  .studio-graph { min-height: 100px; }
+}
