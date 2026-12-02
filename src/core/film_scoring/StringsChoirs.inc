@@ -2,8 +2,24 @@
 void buildStringsChoirs(ScoreBuilder& add)
 {
     add("Grand Cinema Strings", { "strings-choirs", "aftertouch", "modern" },
-        "Sweeping cinema string orchestra with dual bowed-body resonance, Dimension Chorus width, and lush scoring hall.",
-        ScoreProgram().wave(I, true, true, 0.04f).wave(II, true, true, 0.08f).pw(I, 0.54f, 0.4301f, 0.28f).pw(II, 0.64f, 0.4383f, 0.22f).feet(I, f8).feet(II, f8).hpf(I, 65.0f).hpf(II, 140.0f).lpf(I, 3528.54f, 0.196f).lpf(II, 2655.8f, 0.1328f).feg(Both, 0.0f, 0.268f, 0.8248f, 1.4f, 1.3216f).eg(I, 0.8274f, 1.4f, 0.86f, 1.4535f).eg(II, 0.7942f, 1.6f, 0.84f, 2.5288f).touch(Both, 0.22f, 0.16f, 0.46f, 0.24f).pan(I, -0.30f).pan(II, 0.30f).detune(7.6078f).mix(0.50f).volume(0.48f).body(Both, body::Model::bowed, 0.7681f, 0.5005f, 1.0f).cineFx(0, fx::ExtModel::dimChorus, 0.377f, 0.24f, 0.56f, 0.82f, 0.58f).cineFx(1, fx::ExtModel::hall, 0.4908f, 0.6403f, 0.80f, 0.6936f, 0.32f).cineFx(2, fx::ExtModel::studioEq, 0.64f, 0.54f, 0.52f, 0.62f, 0.72f));
+        "Sweeping Hollywood scoring-stage string orchestra: warm bowed cello/viola foundation paired with soaring violin section across authentic wooden body formants, gentle stereo ensemble breadth, and rich concert-hall acoustics.",
+        ScoreProgram().wave(I, true, false, 0.0f).wave(II, true, false, 0.0f).feet(I, f8).feet(II, f8)
+            .hpf(I, 42.0f).hpf(II, 125.0f).lpf(I, 5800.0f, 0.05f).lpf(II, 8400.0f, 0.045f)
+            .body(I, body::Model::bowed, 1.0f, 0.48f, 1.25f).bodySize(I, 1.42f)
+            .body(II, body::Model::bowed, 0.98f, 0.66f, 1.10f).bodySize(II, 0.98f)
+            .feg(I, 0.14f, 0.22f, 0.48f, 1.6f, 1.15f).feg(II, 0.18f, 0.24f, 0.62f, 1.8f, 1.35f)
+            .eg(I, 0.34f, 1.4f, 0.88f, 1.25f).eg(II, 0.48f, 1.6f, 0.84f, 1.55f)
+            .level(I, 1.00f, 0.30f).level(II, 0.96f, 0.26f)
+            .touch(I, 0.14f, 0.68f, 0.34f, 0.30f).touch(II, 0.16f, 0.66f, 0.38f, 0.32f)
+            .sub(subSine, 5.2f, 0.0f).subAt(0.025f, 0.055f)
+            .pan(I, -0.24f).pan(II, 0.24f).detune(5.2f).mix(0.46f)
+            .g(P_voiceDispersion, 0.14f).g(P_drift, 0.06f).g(P_analogNoise, 0.0f)
+            .contour(0.06f, -0.14f, 0.02f, -0.06f)
+            .cineFx(0, fx::ExtModel::dimChorus, 0.15f, 0.20f, 0.32f, 0.64f, 0.52f)
+            .cineFx(1, fx::ExtModel::hall, 0.30f, 0.64f, 0.78f, 0.56f, 0.26f)
+            .cineFx(2, fx::ExtModel::studioEq, 0.34f, 0.54f, 0.53f, 0.55f, 0.58f)
+            .cineFx(3, fx::ExtModel::busComp, 1.0f, 0.66f, 0.78f, 0.85f, 0.0f)
+            .handStaged());
     add("Sweeping Horizon Strings", { "strings-choirs", "aftertouch", "modern" },
         "Sweeping cinema string orchestra with dual bowed-body resonance, Dimension Chorus width, and lush scoring hall.",
         ScoreProgram().wave(I, true, true, 0.04f).wave(II, true, true, 0.08f).pw(I, 0.54f, 0.4419f, 0.28f).pw(II, 0.64f, 0.4688f, 0.22f).feet(I, f8).feet(II, f8).hpf(I, 65.0f).hpf(II, 140.0f).lpf(I, 2521.8f, 0.1401f).lpf(II, 4066.6f, 0.2033f).feg(Both, 0.0f, 0.2776f, 0.9163f, 1.4f, 1.9426f).eg(I, 0.5086f, 1.4f, 0.86f, 2.3f).eg(II, 0.8346f, 1.6f, 0.84f, 2.7271f).touch(Both, 0.22f, 0.16f, 0.46f, 0.24f).pan(I, -0.30f).pan(II, 0.30f).detune(10.7128f).mix(0.50f).volume(0.48f).body(Both, body::Model::bowed, 0.6003f, 0.6133f, 1.0f).cineFx(0, fx::ExtModel::dimChorus, 0.3854f, 0.24f, 0.56f, 0.82f, 0.58f).cineFx(1, fx::ExtModel::hall, 0.5121f, 0.7438f, 0.80f, 0.6042f, 0.32f).cineFx(2, fx::ExtModel::studioEq, 0.64f, 0.54f, 0.52f, 0.62f, 0.72f));

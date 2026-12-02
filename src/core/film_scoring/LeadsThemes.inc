@@ -5,8 +5,22 @@ void buildLeadsThemes(ScoreBuilder& add)
         "Expressive CS-80 solo theme lead with aftertouch vibrato, smooth portamento glide, stereo ping-pong delay, and huge hall.",
         ScoreProgram().wave(I, true, true, 0.14f).wave(II, true, false, 0.18f).pw(I, 0.5162f, 0.16f, 0.34f).feet(I, f8).feet(II, f8).hpf(I, 90.0f).hpf(II, 140.0f).lpf(I, 2069.41f, 0.3167f).lpf(II, 2483.292f, 0.2514f).feg(Both, 0.0f, 0.3788f, 0.1768f, 0.90f, 0.679f).eg(Both, 0.0996f, 0.90f, 0.86f, 1.0068f).touch(Both, 0.32f, 0.22f, 0.56f, 0.26f).sub(subSine, 5.4f, 0.0f).subAt(0.25f, 0.28f, 0.12f).glide(0.0945f).pan(I, -0.14f).pan(II, 0.14f).detune(9.6014f).mix(0.48f).volume(0.50f).cineFx(0, fx::ExtModel::pingPong, 0.2644f, 0.56f, 0.48f, 0.54f, 0.78f, true).cineFx(1, fx::ExtModel::hall, 0.4196f, 0.7178f, 0.82f, 0.56f, 0.32f).cineFx(2, fx::ExtModel::studioEq, 0.62f, 0.54f, 0.58f, 0.58f, 0.62f));
     add("Deckard Soliloquy Lead", { "leads-themes", "aftertouch", "ribbon", "modern" },
-        "Expressive CS-80 solo theme lead with aftertouch vibrato, smooth portamento glide, stereo ping-pong delay, and huge hall.",
-        ScoreProgram().wave(I, true, true, 0.14f).wave(II, true, false, 0.18f).pw(I, 0.6309f, 0.16f, 0.34f).feet(I, f8).feet(II, f8).hpf(I, 90.0f).hpf(II, 140.0f).lpf(I, 2049.52f, 0.3816f).lpf(II, 2459.424f, 0.256f).feg(Both, 0.0f, 0.3638f, 0.1742f, 0.90f, 1.2191f).eg(Both, 0.1501f, 0.90f, 0.86f, 1.0299f).touch(Both, 0.32f, 0.22f, 0.56f, 0.26f).sub(subSine, 5.4f, 0.0f).subAt(0.25f, 0.28f, 0.12f).glide(0.0877f).pan(I, -0.14f).pan(II, 0.14f).detune(9.5172f).mix(0.48f).volume(0.50f).cineFx(0, fx::ExtModel::pingPong, 0.3454f, 0.56f, 0.48f, 0.54f, 0.78f, true).cineFx(1, fx::ExtModel::hall, 0.4701f, 0.723f, 0.82f, 0.56f, 0.32f).cineFx(2, fx::ExtModel::studioEq, 0.62f, 0.54f, 0.58f, 0.58f, 0.62f));
+        "Iconic sci-fi noir CS-80 expressive solo lead: singing dual-rank analog saw and warm PWM pulse with silky legato glide, deeply responsive aftertouch vibrato and filter cry, stereo ping-pong echo, and vast neon-noir hall.",
+        ScoreProgram().wave(I, true, true, 0.14f).wave(II, true, false, 0.16f).pw(I, 0.60f, 0.14f, 0.32f)
+            .feet(I, f8).feet(II, f8).hpf(I, 75.0f).hpf(II, 125.0f)
+            .lpf(I, 1450.0f, 0.28f).lpf(II, 1980.0f, 0.22f)
+            .feg(I, 0.14f, 0.40f, 0.15f, 1.05f, 0.95f).feg(II, 0.18f, 0.46f, 0.22f, 1.15f, 1.05f)
+            .eg(I, 0.085f, 0.95f, 0.88f, 0.85f).eg(II, 0.125f, 1.05f, 0.82f, 1.00f)
+            .level(I, 1.00f, 0.42f).level(II, 0.96f, 0.34f)
+            .touch(I, 0.28f, 0.62f, 0.58f, 0.28f).touch(II, 0.32f, 0.64f, 0.62f, 0.26f)
+            .sub(subSine, 5.3f, 0.0f).subAt(0.055f, 0.15f, 0.06f).g(P_modWheelSub, 0.08f)
+            .glide(0.082f).pan(I, -0.14f).pan(II, 0.14f).detune(7.8f).mix(0.46f)
+            .g(P_voiceDispersion, 0.22f).g(P_drift, 0.12f).g(P_analogNoise, 0.02f)
+            .cineFx(0, fx::ExtModel::pingPong, 0.22f, 0.56f, 0.44f, 0.48f, 0.74f, true)
+            .cineFx(1, fx::ExtModel::hall, 0.36f, 0.76f, 0.84f, 0.48f, 0.30f)
+            .cineFx(2, fx::ExtModel::studioEq, 0.38f, 0.54f, 0.56f, 0.52f, 0.58f)
+            .cineFx(3, fx::ExtModel::busComp, 0.85f, 0.52f, 0.68f, 0.70f, 0.12f)
+            .handStaged());
     add("Chariots Theme Lead", { "leads-themes", "aftertouch", "ribbon", "modern" },
         "Expressive CS-80 solo theme lead with aftertouch vibrato, smooth portamento glide, stereo ping-pong delay, and huge hall.",
         ScoreProgram().wave(I, true, true, 0.14f).wave(II, true, false, 0.18f).pw(I, 0.6593f, 0.16f, 0.34f).feet(I, f8).feet(II, f8).hpf(I, 90.0f).hpf(II, 140.0f).lpf(I, 1799.01f, 0.3178f).lpf(II, 2158.812f, 0.2964f).feg(Both, 0.0f, 0.2957f, 0.1414f, 0.90f, 1.3527f).eg(Both, 0.1005f, 0.90f, 0.86f, 1.2318f).touch(Both, 0.32f, 0.22f, 0.56f, 0.26f).sub(subSine, 5.4f, 0.0f).subAt(0.25f, 0.28f, 0.12f).glide(0.0571f).pan(I, -0.14f).pan(II, 0.14f).detune(8.4573f).mix(0.48f).volume(0.50f).cineFx(0, fx::ExtModel::pingPong, 0.3654f, 0.56f, 0.48f, 0.54f, 0.78f, true).cineFx(1, fx::ExtModel::hall, 0.4205f, 0.7684f, 0.82f, 0.56f, 0.32f).cineFx(2, fx::ExtModel::studioEq, 0.62f, 0.54f, 0.58f, 0.58f, 0.62f));

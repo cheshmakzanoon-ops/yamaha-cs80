@@ -38,8 +38,21 @@ void buildBrassBraams(ScoreBuilder& add)
         "Lush dual-rank CS-80 cinema brass swell with polyphonic aftertouch bloom, Dimension Chorus, and huge concert hall.",
         ScoreProgram().wave(I, true, true, 0.1011f).wave(II, true, false, 0.1129f).pw(I, 0.567f, 0.1226f, 0.4303f).feet(I, f8).feet(II, f8).hpf(I, 114.228f).hpf(II, 120.159f).lpf(I, 1385.176f, 0.1973f).lpf(II, 1568.875f, 0.3274f).feg(I, 0.0f, 0.5387f, 0.2786f, 1.1351f, 2.0015f).feg(II, 0.0f, 0.4604f, 0.2368f, 0.9132f, 2.2017f).eg(I, 0.164f, 1.5378f, 0.8002f, 2.0015f).eg(II, 0.2049f, 1.2132f, 0.849f, 2.3017f).touch(Both, 0.4622f, 0.2269f, 0.4786f, 0.289f).pan(I, -0.3076f).pan(II, 0.3076f).detune(9.7515f).mix(0.4869f).volume(0.50f).body(I, body::Model::brass, 0.344f, 0.6666f, 1.0f).cineFx(0, fx::ExtModel::dimChorus, 0.3276f, 0.2536f, 0.5553f, 0.72f, 0.56f).cineFx(1, fx::ExtModel::hall, 0.489f, 0.8205f, 0.7803f, 0.5333f, 0.4222f).cineFx(2, fx::ExtModel::studioEq, 0.68f, 0.58f, 0.54f, 0.5602f, 0.66f).cineFx(3, fx::ExtModel::busComp, 0.42f, 0.34f, 0.55f, 0.32f, 0.36f));
     add("Tectonic Titan Braam", { "brass-braams", "aftertouch", "modern", "unison" },
-        "Colossal low-register trailer braam with octave unison weight, saturated drive, massive hall tail, and punchy bus glue.",
-        ScoreProgram().wave(I, true, true, 0.24f, 0.04f).wave(II, true, false, 0.18f, 0.02f).pw(I, 0.6782f, 0.14f, 0.18f).feet(I, f16).feet(II, f8).hpf(I, 28.0f).hpf(II, 55.0f).lpf(I, 588.006f, 0.3886f).lpf(II, 1007.608f, 0.3018f).feg(I, 0.0f, 0.6574f, 0.1904f, 1.8915f, 1.36f).feg(II, 0.0f, 0.6773f, 0.2286f, 1.4622f, 1.5139f).eg(I, 0.1668f, 1.4f, 0.84f, 1.6429f).eg(II, 0.1782f, 1.5f, 0.80f, 1.5622f).touch(Both, 0.38f, 0.24f, 0.56f, 0.26f).pan(I, -0.14f).pan(II, 0.14f).detune(15.568f).mix(0.48f).volume(0.48f).voiceMode(2, 0.3468f).body(I, body::Model::brass, 0.5199f, 0.44f, 1.1f).modFx(0, fx::Model::drive, 0.4086f, 0.4627f, 0.4028f, 2).cineFx(1, fx::ExtModel::hall, 0.4649f, 0.8078f, 0.86f, 0.5137f, 0.34f).cineFx(2, fx::ExtModel::studioEq, 0.72f, 0.66f, 0.58f, 0.50f, 0.54f).cineFx(3, fx::ExtModel::busComp, 0.62f, 0.52f, 0.42f, 0.55f, 0.46f));
+        "Earth-shaking Hollywood trailer braam: massive 16' octave unison saw-and-sub weight fused with growling contrabass brass flare (bodySize 2.25), warm saturation drive, cavernous hall tail, and tight bus punch.",
+        ScoreProgram().wave(I, true, true, 0.28f, 0.03f).wave(II, true, false, 0.16f, 0.02f).pw(I, 0.64f, 0.12f, 0.18f)
+            .feet(I, f16).feet(II, f8).hpf(I, 24.0f).hpf(II, 48.0f)
+            .lpf(I, 520.0f, 0.34f).lpf(II, 980.0f, 0.28f)
+            .feg(I, 0.0f, 0.68f, 0.14f, 1.85f, 1.40f).feg(II, 0.0f, 0.72f, 0.18f, 1.50f, 1.55f)
+            .eg(I, 0.085f, 1.4f, 0.88f, 1.65f).eg(II, 0.11f, 1.5f, 0.84f, 1.70f)
+            .touch(Both, 0.42f, 0.28f, 0.62f, 0.26f)
+            .pan(I, -0.14f).pan(II, 0.14f).detune(14.5f).mix(0.48f).voiceMode(2, 0.32f)
+            .body(I, body::Model::brass, 0.46f, 0.48f, 1.25f).bodySize(I, 2.25f)
+            .body(II, body::Model::brass, 0.38f, 0.56f, 1.15f).bodySize(II, 1.95f)
+            .modFx(0, fx::Model::drive, 0.46f, 0.52f, 0.42f, 2)
+            .cineFx(1, fx::ExtModel::hall, 0.38f, 0.82f, 0.90f, 0.44f, 0.34f)
+            .cineFx(2, fx::ExtModel::studioEq, 0.64f, 0.66f, 0.58f, 0.52f, 0.56f)
+            .cineFx(3, fx::ExtModel::busComp, 0.58f, 0.50f, 0.44f, 0.54f, 0.44f)
+            .handStaged());
     add("Obsidian Abyss Braam", { "brass-braams", "aftertouch", "modern", "unison" },
         "Colossal low-register trailer braam with octave unison weight, saturated drive, massive hall tail, and punchy bus glue.",
         ScoreProgram().wave(I, true, true, 0.24f, 0.04f).wave(II, true, false, 0.18f, 0.02f).pw(I, 0.569f, 0.14f, 0.18f).feet(I, f16).feet(II, f8).hpf(I, 28.0f).hpf(II, 55.0f).lpf(I, 354.222f, 0.3492f).lpf(II, 556.96f, 0.2931f).feg(I, 0.0f, 0.4924f, 0.0606f, 1.6553f, 1.3109f).feg(II, 0.0f, 0.5134f, 0.1892f, 1.4023f, 1.5585f).eg(I, 0.0706f, 1.4f, 0.84f, 1.4461f).eg(II, 0.069f, 1.5f, 0.80f, 1.5023f).touch(Both, 0.38f, 0.24f, 0.56f, 0.26f).pan(I, -0.14f).pan(II, 0.14f).detune(15.964f).mix(0.48f).volume(0.48f).voiceMode(2, 0.2506f).body(I, body::Model::brass, 0.3629f, 0.44f, 1.1f).modFx(0, fx::Model::drive, 0.3692f, 0.4496f, 0.4117f, 2).cineFx(1, fx::ExtModel::hall, 0.3549f, 0.6712f, 0.86f, 0.4783f, 0.34f).cineFx(2, fx::ExtModel::studioEq, 0.72f, 0.66f, 0.58f, 0.50f, 0.54f).cineFx(3, fx::ExtModel::busComp, 0.62f, 0.52f, 0.42f, 0.55f, 0.46f));
@@ -134,8 +147,22 @@ void buildBrassBraams(ScoreBuilder& add)
         "Band-limited noir and dystopian muted brass with resonant HPF nasal bite, smoky breath noise, and echoing dark hall.",
         ScoreProgram().wave(I, true, true, 0.08f, 0.0472f).wave(II, false, true, 0.14f).pw(I, 0.7073f, 0.10f, 0.30f).pw(II, 0.6734f, 0.12f, 0.22f).feet(I, f8).feet(II, f8).hpf(I, 275.112f, 0.22f).hpf(II, 302.364f, 0.18f).lpf(I, 745.095f, 0.319f).lpf(II, 931.3688f, 0.28f).feg(I, 0.0f, 0.3576f, 0.1063f, 0.85f, 1.0259f).eg(Both, 0.0873f, 0.90f, 0.78f, 0.8169f).touch(Both, 0.30f, 0.22f, 0.52f, 0.26f).glide(0.045f).pan(I, -0.18f).pan(II, 0.18f).detune(7.4405f).mix(0.46f).volume(0.52f).body(I, body::Model::brass, 0.441f, 0.42f, 1.0f).cineFx(0, fx::ExtModel::pingPong, 0.2616f, 0.56f, 0.44f, 0.42f, 0.72f, true).cineFx(1, fx::ExtModel::hall, 0.3473f, 0.6134f, 0.70f, 0.42f, 0.30f).cineFx(2, fx::ExtModel::studioEq, 0.60f, 0.48f, 0.58f, 0.46f, 0.58f));
     add("Overcast Trombone", { "brass-braams", "aftertouch", "modern" },
-        "Band-limited noir and dystopian muted brass with resonant HPF nasal bite, smoky breath noise, and echoing dark hall.",
-        ScoreProgram().wave(I, true, true, 0.08f, 0.0519f).wave(II, false, true, 0.14f).pw(I, 0.8016f, 0.10f, 0.30f).pw(II, 0.7071f, 0.12f, 0.22f).feet(I, f8).feet(II, f8).hpf(I, 312.96f, 0.22f).hpf(II, 323.604f, 0.18f).lpf(I, 847.6f, 0.4537f).lpf(II, 1059.5f, 0.318f).feg(I, 0.0f, 0.2345f, 0.1347f, 0.85f, 1.1085f).eg(Both, 0.1816f, 0.90f, 0.78f, 0.9855f).touch(Both, 0.30f, 0.22f, 0.52f, 0.26f).glide(0.045f).pan(I, -0.18f).pan(II, 0.18f).detune(4.363f).mix(0.46f).volume(0.52f).body(I, body::Model::brass, 0.4851f, 0.42f, 1.0f).cineFx(0, fx::ExtModel::pingPong, 0.2757f, 0.56f, 0.44f, 0.42f, 0.72f, true).cineFx(1, fx::ExtModel::hall, 0.4416f, 0.6598f, 0.70f, 0.42f, 0.30f).cineFx(2, fx::ExtModel::studioEq, 0.60f, 0.48f, 0.58f, 0.46f, 0.58f));
+        "Dark cinematic orchestral trombone section: full-bodied low fundamental, rich trombone bell formants (bodySize 1.72 & 1.58), subtle slide portamento, dramatic aftertouch brass flare, and moody rain-dark scoring hall.",
+        ScoreProgram().wave(I, true, false, 0.08f).wave(II, true, false, 0.04f).feet(I, f8).feet(II, f8)
+            .hpf(I, 36.0f).hpf(II, 55.0f).lpf(I, 3600.0f, 0.07f).lpf(II, 4800.0f, 0.08f)
+            .body(I, body::Model::brass, 1.0f, 0.38f, 1.25f).bodySize(I, 1.72f)
+            .body(II, body::Model::brass, 0.94f, 0.48f, 1.15f).bodySize(II, 1.58f)
+            .feg(I, 0.12f, 0.28f, 0.065f, 1.2f, 0.28f).feg(II, 0.16f, 0.34f, 0.095f, 1.0f, 0.24f)
+            .eg(I, 0.045f, 1.3f, 0.90f, 0.24f).eg(II, 0.068f, 1.2f, 0.82f, 0.20f)
+            .level(I, 1.00f, 0.22f).level(II, 0.96f, 0.15f)
+            .touch(I, 0.18f, 0.92f, 0.50f, 0.34f).touch(II, 0.22f, 0.94f, 0.54f, 0.28f)
+            .glide(0.036f).pan(I, -0.14f).pan(II, 0.14f).detune(2.2f).mix(0.32f)
+            .g(P_voiceDispersion, 0.06f).g(P_drift, 0.02f).g(P_analogNoise, 0.0f)
+            .contour(-0.04f, -0.18f, -0.04f, 0.03f)
+            .cineFx(0, fx::ExtModel::hall, 0.30f, 0.62f, 0.74f, 0.38f, 0.26f)
+            .cineFx(1, fx::ExtModel::studioEq, 0.34f, 0.56f, 0.52f, 0.46f, 0.54f)
+            .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.84f, 0.78f, 0.90f, 0.0f)
+            .handStaged());
     add("Solar Flare Brass", { "brass-braams", "aftertouch", "modern", "shimmer" },
         "Hybrid octave-layered cinema brass blooming into an angelic Shimmer Reverb halo and wide stereo Dimension Chorus.",
         ScoreProgram().wave(I, true, true, 0.10f).wave(II, true, false, 0.16f).feet(I, f8).feet(II, f4).hpf(I, 60.0f).hpf(II, 239.632f).lpf(I, 1442.02f, 0.2348f).lpf(II, 2018.828f, 0.2057f).feg(Both, 0.0f, 0.4872f, 0.47f, 1.4f, 1.6472f).eg(Both, 0.236f, 1.3f, 0.84f, 1.3431f).touch(Both, 0.32f, 0.20f, 0.56f, 0.24f).pan(I, -0.26f).pan(II, 0.26f).detune(12.6823f).mix(0.52f).volume(0.48f).cineFx(0, fx::ExtModel::dimChorus, 0.28f, 0.24f, 0.54f, 0.80f, 0.56f).cineFx(1, fx::ExtModel::shimmer, 0.4321f, 0.7145f, 0.4354f, 0.5865f, 0.4407f).cineFx(2, fx::ExtModel::studioEq, 0.65f, 0.56f, 0.52f, 0.62f, 0.72f));

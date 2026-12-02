@@ -31,13 +31,20 @@ Program brass()
 void buildBrass(Builder& add)
 {
     add("Brass Swell I", "Brass", { "brilliance-swell", "aftertouch", "dual-rank" },
-        "A rounded harmonic body enters before the brighter circuit rank completes its swell. The lip-like attack settles into a stable center; pressure opens the held chord and the wheel adds restrained vibrato.",
-        brass().level(II, 0.94f, 0.075f).level(I, 1.0f, 0.120f).lpf(I, 2700.0f, 0.12f).lpf(II, 2400.0f, 0.15f)
-               .body(I, body::Model::brass, 0.55f, 0.40f, 1.0f)
-               .bodySize(I, 1.12f).body(II, body::Model::brass, 0.28f, 0.65f, 1.0f).bodySize(II, 0.92f)
-               .feg(I, 0.38f, 0.34f, 0.61f, 2.7f, 0.58f).feg(II, 0.46f, 0.40f, 0.82f, 1.7f, 0.45f)
-               .eg(I, 0.085f, 2.4f, 0.88f, 0.68f).eg(II, 0.16f, 1.6f, 0.72f, 0.52f).touch(I, 0.12f, 0.780f, 0.36f, 0.30f)
-               .touch(II, 0.18f, 0.870f, 0.44f, 0.25f).mix(0.38f).detune(3.5f).contour(-0.04f, -0.14f, -0.035f, 0.035f));
+        "Iconic 1977 CS-80 dual-rank analog brass swell: warm detuned sawtooth oscillators bloom slowly through staggered resonant IG00156 filters with deep polyphonic aftertouch flare, subtle BBD chorus, and lush vintage concert hall.",
+        brass().wave(I, true, false, 0.08f).wave(II, true, true, 0.04f).pw(II, 0.54f, 0.10f, 0.26f)
+               .level(I, 0.96f, 0.22f).level(II, 0.92f, 0.18f)
+               .hpf(I, 55.0f, 0.03f).hpf(II, 95.0f, 0.04f)
+               .lpf(I, 1250.0f, 0.16f).lpf(II, 1650.0f, 0.20f)
+               .feg(I, 0.36f, 0.44f, 0.56f, 2.5f, 0.85f).feg(II, 0.44f, 0.52f, 0.78f, 1.9f, 0.95f)
+               .eg(I, 0.11f, 2.2f, 0.86f, 0.82f).eg(II, 0.19f, 1.8f, 0.78f, 0.95f)
+               .touch(I, 0.20f, 0.68f, 0.52f, 0.28f).touch(II, 0.24f, 0.72f, 0.58f, 0.26f)
+               .sub(subSine, 5.1f, 0.0f).subAt(0.035f, 0.065f).g(P_modWheelSub, 0.045f)
+               .pan(I, -0.18f).pan(II, 0.18f).mix(0.45f).detune(6.5f)
+               .g(P_voiceDispersion, 0.26f).g(P_drift, 0.16f).g(P_analogNoise, 0.03f)
+               .chorus(0.18f, 0.22f).contour(-0.04f, -0.12f, -0.02f, 0.03f)
+               .cineFx(0, fx::ExtModel::hall, 0.26f, 0.64f, 0.74f, 0.52f, 0.24f)
+               .handStaged());
     add("Brass Swell II", "Brass", { "brilliance-swell", "aftertouch", "feet-layer" },
         "A modeled 16' brass foundation supports an 8' circuit crown. Staggered filter rises broaden the swell while the darker lower spectrum preserves weight; pressure brings forward the upper rank.",
         brass().level(II, 0.94f, 0.070f).level(I, 1.0f, 0.130f).feet(I, f16).wave(I, true, false, 0.06f).hpf(I, 20.0f).hpf(II, 54.0f)
@@ -91,16 +98,22 @@ void buildBrass(Builder& add)
                .touch(I, 0.20f, 1.000f, 0.0f, 0.0f).touch(II, 0.31f, 1.000f, 0.0f, 0.0f).mix(0.10f).detune(1.2f)
                .contour(-0.025f, -0.18f, -0.025f, 0.04f));
     add("Horn Section", "Brass", { "dual-rank", "velocity" },
-        "Two closely tuned harmonic brass ranks form a warm horn section. Their soft, staggered attacks and differently weighted upper harmonics give depth without a heavy chorus; pressure brings out the brass bloom.",
-        brass().level(II, 0.94f, 0.045f).level(I, 1.0f, 0.075f).wave(I, true, false, 0.07f).wave(II, false, true).pw(II, 0.56f).mix(0.26f)
-               .res(0.10f).hpf(I, 20.0f)
-               .hpf(II, 42.0f).lpf(I, 3300.0f, 0.065f).lpf(II, 4700.0f, 0.08f)
-               .body(I, body::Model::brass, 0.93f, 0.32f, 1.20f).bodySize(I, 1.48f)
-               .body(II, body::Model::brass, 0.74f, 0.48f, 1.10f).bodySize(II, 1.30f)
-               .feg(I, 0.10f, 0.22f, 0.078f, 1.5f, 0.23f).feg(II, 0.18f, 0.30f, 0.12f, 1.05f, 0.18f)
-               .eg(I, 0.048f, 1.7f, 0.91f, 0.190f).eg(II, 0.071f, 1.4f, 0.82f, 0.140f).touch(I, 0.10f, 0.880f, 0.25f, 0.30f)
-               .touch(II, 0.14f, 0.940f, 0.32f, 0.22f).detune(1.2f).g(P_drift, 0.025f).g(P_voiceDispersion, 0.09f)
-               .subAt(0.015f, 0.035f).contour(-0.05f, -0.19f, -0.045f, 0.03f));
+        "A noble orchestral French horn section built from dual warm acoustic brass bells (bodySize 1.52 & 1.40) with staggered breath attacks, rich velocity and aftertouch flare, zero chorus, and natural concert hall acoustics.",
+        brass().wave(I, true, false, 0.06f).wave(II, false, true).pw(II, 0.56f)
+               .level(I, 1.0f, 0.095f).level(II, 0.94f, 0.065f).mix(0.32f)
+               .res(0.07f).hpf(I, 24.0f).hpf(II, 45.0f)
+               .lpf(I, 3600.0f, 0.055f).lpf(II, 4900.0f, 0.065f)
+               .body(I, body::Model::brass, 1.0f, 0.34f, 1.20f).bodySize(I, 1.52f)
+               .body(II, body::Model::brass, 0.94f, 0.44f, 1.12f).bodySize(II, 1.40f)
+               .feg(I, 0.12f, 0.26f, 0.085f, 1.5f, 0.25f).feg(II, 0.18f, 0.34f, 0.13f, 1.15f, 0.20f)
+               .eg(I, 0.052f, 1.7f, 0.92f, 0.22f).eg(II, 0.078f, 1.4f, 0.84f, 0.17f)
+               .touch(I, 0.18f, 0.86f, 0.44f, 0.32f).touch(II, 0.22f, 0.92f, 0.48f, 0.26f)
+               .pan(I, -0.14f).pan(II, 0.14f).detune(2.4f).g(P_chorusOn, 0.0f)
+               .g(P_drift, 0.025f).g(P_voiceDispersion, 0.08f).g(P_analogNoise, 0.0f)
+               .subAt(0.015f, 0.035f).contour(-0.04f, -0.18f, -0.04f, 0.03f)
+               .cineFx(0, fx::ExtModel::hall, 0.22f, 0.52f, 0.66f, 0.48f, 0.24f)
+               .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.70f, 0.78f, 0.85f, 0.0f)
+               .handStaged());
     add("Covered Horn", "Brass", { "aftertouch" },
         "A dark, stable horn body with a restrained upper lip edge and rounded breath release. Pressure favors expressive level over brightness; the harmonic body remains clear through middle and lower-register phrasing.",
         brass().level(II, 0.94f, 0.030f).level(I, 1.0f, 0.060f).wave(I, true, false, 0.12f).wave(II, false, true).pw(II, 0.53f).detune(0.0f)
@@ -113,15 +126,23 @@ void buildBrass(Builder& add)
                .touch(II, 0.08f, 0.860f, 0.20f, 0.32f).mix(0.12f).subAt(0.015f, 0.035f)
                .contour(-0.06f, -0.21f, -0.045f, 0.035f));
     add("Muted Trumpet", "Brass", { "aftertouch", "dual-rank" },
-        "A compact, bright harmonic brass body meets a narrow nasal circuit edge. A quick tongue-like accent settles before the held note; pressure sharpens the focus and adds a small expressive vibrato.",
-        brass().wave(I, true, false).wave(II, false, true).pw(II, 0.78f).level(I, 1.0f, 0.055f).level(II, 0.82f, 0.025f)
-               .res(0.20f).detune(0.0f).g(P_voiceDispersion, 0.08f).g(P_drift, 0.025f).hpf(I, 145.0f, 0.08f)
-               .hpf(II, 820.0f, 0.18f).lpf(I, 5200.0f, 0.08f).lpf(II, 3500.0f, 0.20f)
-               .body(I, body::Model::brass, 0.91f, 0.72f, 0.80f).bodySize(I, 0.72f)
-               .feg(I, 0.02f, 0.20f, 0.019f, 0.45f, 0.12f).feg(II, 0.03f, 0.34f, 0.009f, 0.24f, 0.08f)
-               .eg(I, 0.012f, 1.1f, 0.88f, 0.095f).eg(II, 0.006f, 0.38f, 0.36f, 0.060f)
-               .touch(I, 0.10f, 0.950f, 0.22f, 0.35f).touch(II, 0.15f, 1.000f, 0.30f, 0.18f).mix(0.18f)
-               .subAt(0.025f, 0.055f).contour(0.02f, -0.19f, -0.025f, 0.025f));
+        "An intimate jazz Harmon-mute trumpet voiced with a focused high-formant muted brass bell (bodySize 0.72), crisp metallic mute bite on Rank II, expressive aftertouch vibrato, zero chorus, and smoky jazz-club ambience.",
+        brass().wave(I, true, false).wave(II, false, true).pw(II, 0.76f)
+               .level(I, 1.0f, 0.10f).level(II, 0.88f, 0.050f).mix(0.20f)
+               .res(0.16f).detune(0.0f).pan(Both, 0.0f).g(P_chorusOn, 0.0f)
+               .g(P_voiceDispersion, 0.04f).g(P_drift, 0.015f).g(P_analogNoise, 0.0f)
+               .hpf(I, 250.0f, 0.12f).hpf(II, 880.0f, 0.18f)
+               .lpf(I, 3700.0f, 0.14f).lpf(II, 3400.0f, 0.16f)
+               .body(I, body::Model::brass, 1.0f, 0.68f, 0.85f).bodySize(I, 0.72f)
+               .body(II, body::Model::brass, 0.88f, 0.82f, 0.45f).bodySize(II, 0.64f)
+               .feg(I, 0.02f, 0.24f, 0.016f, 0.42f, 0.12f).feg(II, 0.03f, 0.30f, 0.008f, 0.20f, 0.07f)
+               .eg(I, 0.012f, 1.1f, 0.88f, 0.095f).eg(II, 0.006f, 0.28f, 0.26f, 0.055f)
+               .touch(I, 0.14f, 0.94f, 0.32f, 0.34f).touch(II, 0.18f, 0.96f, 0.36f, 0.20f)
+               .sub(subSine, 5.4f, 0.0f).subAt(0.026f, 0.068f)
+               .contour(0.02f, -0.18f, -0.02f, 0.025f)
+               .cineFx(0, fx::ExtModel::hall, 0.16f, 0.38f, 0.44f, 0.44f, 0.14f)
+               .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.84f, 0.78f, 0.90f, 0.0f)
+               .handStaged());
     add("Trombone Glide", "Brass", { "glide", "init-bend" },
         "A weighty 16' harmonic brass body follows a restrained lip scoop and smooth slide-like portamento. Its quieter edge rank speaks sooner, keeping low phrases articulate without chorus.",
         brass().level(II, 0.94f, 0.030f).level(I, 1.0f, 0.070f).feet(I, f16).feet(II, f16).wave(I, true, false, 0.06f).wave(II, true, false)

@@ -34,17 +34,19 @@ Program keys()
 void buildKeys(Builder& add)
 {
     add("Electric Piano I", "Keys", { "velocity", "sine", "dual-rank" },
-        "A warm tine body balances a rounded second harmonic with velocity-sensitive upper bark. The pickup overtones soften with the tine's motion, while a short strike falls away into the ringing fundamental; key release damps the note.",
-        // Tine size is pickup alignment, not pitch. The main rank favors a
-        // rounder second harmonic; the brief upper strike has a sharper edge.
+        "A warm Rhodes-style tine body balances a silky bell fundamental with velocity-sensitive magnetic pickup bark. Soft notes glow quietly; firm strikes growl through the pickup before settling into a singing tail in a subtle studio room.",
         keys()
-              .level(I, 0.46f, 0.055f).hpf(I, 25.0f).lpf(I, 6400.0f, 0.025f).hpf(II, 700.0f)
-              .lpf(II, 8400.0f, 0.04f).body(I, body::Model::tine, 1.0f, 0.86f, 1.36f)
-              .body(II, body::Model::tine, 0.94f, 0.84f, 0.35f).bodySize(I, 2.00f).bodySize(II, 0.85f)
-              .feg(I, 0.0f, 0.08f, 0.0018f, 0.70f, 0.16f)
-              .feg(II, 0.0f, 0.18f, 0.001f, 0.22f, 0.065f).eg(I, 0.0018f, 7.8f, 0.055f, 0.19f)
+              .level(I, 0.46f, 0.060f).hpf(I, 25.0f).lpf(I, 6800.0f, 0.025f).hpf(II, 680.0f)
+              .lpf(II, 8800.0f, 0.035f).body(I, body::Model::tine, 1.0f, 0.88f, 1.48f)
+              .body(II, body::Model::tine, 0.96f, 0.86f, 0.36f).bodySize(I, 1.95f).bodySize(II, 0.85f)
+              .feg(I, 0.0f, 0.08f, 0.0018f, 0.72f, 0.16f)
+              .feg(II, 0.0f, 0.18f, 0.001f, 0.22f, 0.065f).eg(I, 0.0018f, 8.2f, 0.055f, 0.20f)
               .eg(II, 0.001f, 0.68f, 0.0f, 0.055f).touch(I, 0.08f, 1.0f, 0.0f, 0.0f)
-              .touch(II, 0.16f, 1.0f, 0.0f, 0.0f).contour(0.10f, -0.08f, 0.015f, 0.035f).mix(0.20f).detune(0.0f));
+              .touch(II, 0.16f, 1.0f, 0.0f, 0.0f).contour(0.10f, -0.08f, 0.015f, 0.035f).mix(0.21f).detune(0.0f)
+              .g(P_voiceDispersion, 0.04f).g(P_drift, 0.015f)
+              .cineFx(0, fx::ExtModel::hall, 0.12f, 0.30f, 0.42f, 0.54f, 0.14f)
+              .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.68f, 0.78f, 0.85f, 0.0f)
+              .handStaged());
     add("Electric Piano II", "Keys", { "velocity", "chorus", "feet-layer" },
         "A clean soft tine body opens into a broader pickup bark under firmer fingers. A lighter 4-foot strike fades above the lingering body, while shallow chorus colors the long decay.",
         // The lower pickup alignment opens even and odd overtones under firm
@@ -103,16 +105,20 @@ void buildKeys(Builder& add)
               .eg(II, 0.001f, 0.34f, 0.0f, 0.035f).touch(I, 0.30f, 0.94f, 0.0f, 0.0f)
               .touch(II, 0.48f, 1.0f, 0.0f, 0.0f).contour(0.04f, -0.14f, 0.015f, 0.025f).mix(0.27f).res(0.20f));
     add("Harpsichord I", "Keys", { "percussive", "dual-rank" },
-        "A bright quill-plucked string has a notched harmonic spectrum and individually fading upper partials. The short second rank marks the quill release; nearly even strike dynamics and prompt key damping keep the register articulate.",
+        "An authentic Baroque quill-plucked harpsichord with notched harmonic bite, independent upper-partial damping, crisp quill-release rank, fixed registration dynamics, and a subtle dry chamber room.",
         keys()
               .wave(I, true, true).pw(I, 0.68f).wave(II, false, true, 0.0f, 0.008f).pw(II, 0.82f)
               .level(I, 0.86f, 0.96f).level(II, 0.78f, 0.82f).detune(0.0f).res(0.03f).hpf(I, 35.0f)
               .lpf(I, 10800.0f, 0.025f).hpf(II, 1250.0f).lpf(II, 12500.0f, 0.025f)
-              .body(I, body::Model::harpsichord, 1.0f, 0.71f, 1.16f)
+              .body(I, body::Model::harpsichord, 1.0f, 0.72f, 1.18f)
               .body(II, body::Model::harpsichord, 1.0f, 0.92f, 0.30f).bodySize(I, 1.12f).bodySize(II, 1.12f)
               .feg(I, 0.0f, 0.06f, 0.001f, 0.66f, 0.065f).feg(II, 0.0f, 0.08f, 0.001f, 0.10f, 0.03f)
               .eg(I, 0.001f, 5.8f, 0.025f, 0.070f).eg(II, 0.001f, 0.19f, 0.0f, 0.025f)
-              .touch(Both, 0.0f, 0.015f, 0.0f, 0.0f).contour(0.08f, -0.17f, 0.015f, 0.035f).mix(0.11f));
+              .touch(Both, 0.0f, 0.015f, 0.0f, 0.0f).contour(0.08f, -0.17f, 0.015f, 0.035f).mix(0.11f)
+              .g(P_voiceDispersion, 0.025f).g(P_drift, 0.008f)
+              .cineFx(0, fx::ExtModel::hall, 0.09f, 0.24f, 0.34f, 0.56f, 0.10f)
+              .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.68f, 0.78f, 0.85f, 0.0f)
+              .handStaged());
     add("Harpsichord II", "Keys", { "percussive", "feet-layer" },
         "Coupled quill-plucked 8-foot and 4-foot strings with independent harmonic losses. The octave course speaks brightly then recedes, while the lower course rings; the two registers keep nearly even strike dynamics.",
         keys()
@@ -177,16 +183,20 @@ void buildKeys(Builder& add)
               .eg(II, 0.001f, 0.66f, 0.0f, 0.065f).touch(I, 0.035f, 0.92f, 0.0f, 0.0f)
               .touch(II, 0.10f, 1.0f, 0.0f, 0.0f).contour(0.04f, -0.18f, 0.01f, 0.035f).mix(0.13f));
     add("Saw Pulse Piano", "Keys", { "velocity", "dual-rank" },
-        "A struck-string body joins the deliberately synthetic saw-and-pulse attack. Independent partial losses add a falling piano-like tone beneath the circuit filter motion, retaining the bright electronic character of the name.",
+        "A rich concert piano body blends seamlessly with a crisp vintage saw-and-pulse attack sheen. Independent harmonic damping, resonant soundboard warmth, and velocity felt-to-clang dynamics shine cleanly in a subtle studio room.",
         keys()
-              .wave(I, true, false, 0.18f).wave(II, false, true).pw(II, 0.63f).level(I, 0.80f, 0.100f)
-              .level(II, 0.98f, 0.03f).detune(0.6f).hpf(I, 32.0f).lpf(I, 3300.0f, 0.075f).hpf(II, 460.0f)
-              .lpf(II, 5900.0f, 0.10f).body(I, body::Model::piano, 0.72f, 0.73f, 1.02f)
-              .body(II, body::Model::piano, 0.34f, 0.90f, 0.32f).bodySize(I, 1.0f).bodySize(II, 0.90f)
-              .feg(I, 0.0f, 0.24f, 0.0016f, 0.95f, 0.15f).feg(II, 0.0f, 0.38f, 0.001f, 0.31f, 0.065f)
-              .eg(I, 0.0015f, 7.5f, 0.0f, 0.17f).eg(II, 0.001f, 0.72f, 0.0f, 0.055f)
-              .touch(I, 0.22f, 0.86f, 0.0f, 0.0f).touch(II, 0.36f, 1.0f, 0.0f, 0.0f)
-              .contour(0.11f, -0.15f, 0.015f, 0.035f).mix(0.27f));
+              .wave(I, true, false, 0.16f).wave(II, false, true).pw(II, 0.63f).level(I, 0.80f, 0.095f)
+              .level(II, 0.96f, 0.035f).detune(0.45f).hpf(I, 26.0f).lpf(I, 6800.0f, 0.04f).hpf(II, 480.0f)
+              .lpf(II, 7800.0f, 0.06f).body(I, body::Model::piano, 0.90f, 0.72f, 1.24f)
+              .body(II, body::Model::piano, 0.70f, 0.92f, 0.36f).bodySize(I, 1.04f).bodySize(II, 0.92f)
+              .feg(I, 0.0f, 0.16f, 0.0014f, 0.85f, 0.16f).feg(II, 0.0f, 0.28f, 0.001f, 0.28f, 0.06f)
+              .eg(I, 0.0014f, 8.2f, 0.08f, 0.19f).eg(II, 0.001f, 0.72f, 0.0f, 0.055f)
+              .touch(I, 0.16f, 0.92f, 0.0f, 0.0f).touch(II, 0.28f, 1.0f, 0.0f, 0.0f)
+              .g(P_voiceDispersion, 0.035f).g(P_drift, 0.010f)
+              .contour(0.11f, -0.13f, 0.015f, 0.04f).mix(0.24f)
+              .cineFx(0, fx::ExtModel::hall, 0.14f, 0.36f, 0.46f, 0.56f, 0.14f)
+              .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.78f, 0.78f, 0.90f, 0.0f)
+              .handStaged());
     add("Soft Keys", "Keys", { "velocity", "sine" },
         "A felt-like hammer spectrum excites a mellow struck-string body. Upper partials soften quickly while the low body rings, so soft chords remain warm and clear; firmer strikes still open the harmonic color.",
         keys()
@@ -244,16 +254,19 @@ void buildKeys(Builder& add)
               .touch(I, 0.10f, 0.94f, 0.0f, 0.0f).touch(II, 0.22f, 1.0f, 0.0f, 0.0f)
               .contour(0.13f, -0.20f, 0.015f, 0.04f).mix(0.20f).detune(0.8f).g(P_drift, 0.008f));
     add("Reed Piano", "Keys", { "velocity", "dual-rank" },
-        "A vibrating reed and capacitive-style pickup give hard notes a broad harmonic bark, distinct from a tine bell. The short upper bark falls away as the reed motion softens, leaving a warmer rounded body with prompt key-off damping.",
+        "An authentic Wurlitzer-style vibrating reed electric piano: soft playing glows warm and woody while firm strikes erupt into unmistakable even-harmonic midrange bark, staged in an intimate studio room.",
         keys()
               .wave(I, false, true, 0.20f).pw(I, 0.59f).wave(II, false, true).pw(II, 0.69f)
-              .level(I, 0.66f, 0.080f).level(II, 0.96f, 0.02f).detune(0.0f).hpf(I, 32.0f).lpf(I, 5400.0f, 0.055f)
-              .hpf(II, 780.0f).lpf(II, 7900.0f, 0.08f).body(I, body::Model::reed, 1.0f, 0.61f, 1.28f)
+              .level(I, 0.66f, 0.085f).level(II, 0.96f, 0.024f).detune(0.0f).hpf(I, 32.0f).lpf(I, 5800.0f, 0.05f)
+              .hpf(II, 760.0f).lpf(II, 8200.0f, 0.07f).body(I, body::Model::reed, 1.0f, 0.64f, 1.32f)
               .body(II, body::Model::reed, 0.96f, 0.94f, 0.36f).feg(I, 0.0f, 0.12f, 0.0015f, 0.72f, 0.13f)
-              .feg(II, 0.0f, 0.26f, 0.001f, 0.24f, 0.05f).eg(I, 0.0017f, 7.4f, 0.10f, 0.14f)
-              .eg(II, 0.001f, 0.64f, 0.0f, 0.045f).touch(I, 0.14f, 0.94f, 0.0f, 0.0f)
-              .touch(II, 0.30f, 1.0f, 0.0f, 0.0f).contour(0.13f, -0.18f, 0.02f, 0.04f).mix(0.22f).res(0.055f)
-              .g(P_voiceDispersion, 0.035f));
+              .feg(II, 0.0f, 0.26f, 0.001f, 0.24f, 0.05f).eg(I, 0.0017f, 7.6f, 0.10f, 0.14f)
+              .eg(II, 0.001f, 0.64f, 0.0f, 0.045f).touch(I, 0.14f, 0.95f, 0.0f, 0.0f)
+              .touch(II, 0.30f, 1.0f, 0.0f, 0.0f).contour(0.13f, -0.18f, 0.02f, 0.04f).mix(0.22f).res(0.05f)
+              .g(P_voiceDispersion, 0.03f).g(P_drift, 0.012f)
+              .cineFx(0, fx::ExtModel::hall, 0.09f, 0.26f, 0.36f, 0.50f, 0.10f)
+              .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.78f, 0.78f, 0.90f, 0.0f)
+              .handStaged());
     add("Glass Keys", "Keys", { "sine", "chorus", "percussive", "feet-layer" },
         "A clear metal-mode body and brief upper glint create a glassy keyboard texture. Different mode decays evolve inside the shallow chorus, leaving a high, simple ringing tail without held sustain.",
         keys()

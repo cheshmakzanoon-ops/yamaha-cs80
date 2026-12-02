@@ -31,23 +31,21 @@ Program winds()
 void buildWinds(Builder& add)
 {
     add("Flute", "Winds", { "aftertouch", "sine", "velocity" },
-        "A modeled flute harmonic body carries a separately sustained, quiet air stream. Velocity changes the tongued onset and upper-partial balance; pressure adds breath intensity and restrained vibrato without turning the line into a sine whistle.",
-        winds().eg(I, 0.040f, 0.70f, 0.94f, 0.17f)
-               .feg(I, 0.05f, 0.14f, 0.030f, 0.42f, 0.12f)
-               // Keep the independently filtered air subordinate to the pitched body.
-               .wave(II, false, false, 0.0f, 0.82f).hpf(II, 950.0f)
-               .level(II, 0.95f, 0.32f).eg(II, 0.018f, 0.50f, 0.82f, 0.12f)
-               .touch(II, 0.04f, 0.44f, 0.08f, 0.40f).mix(0.22f)
-               .sub(subSine, 5.1f, 0.0f).subAt(0.04f, 0.085f)
-               .body(I, body::Model::flute, 0.96f, 0.50f, 1.05f)
-               .hpf(I, 28.0f).lpf(I, 6400.0f, 0.035f)
-               .wave(II, false, false, 0.0f, 0.72f).mix(0.20f)
-               .eg(I, 0.026f, 0.80f, 0.95f, 0.11f).eg(II, 0.012f, 0.30f, 0.78f, 0.075f)
-               .touch(I, 0.10f, 0.60f, 0.16f, 0.28f)
+        "An acoustic concert flute pairs an expressive breath-driven harmonic pipe body with a realistic tongued breath-chiff attack settling into delicate air sheen. Pressure blooms octave warmth and natural vibrato in an intimate recital hall.",
+        winds().wave(I, false, true, 0.86f).wave(II, false, false, 0.0f, 0.84f)
+               .body(I, body::Model::flute, 1.0f, 0.56f, 1.05f).bodySize(I, 1.0f)
+               .hpf(I, 28.0f).lpf(I, 7200.0f, 0.03f)
+               .hpf(II, 1250.0f, 0.12f).lpf(II, 5200.0f, 0.08f)
+               .feg(I, 0.04f, 0.14f, 0.025f, 0.42f, 0.12f).feg(II, 0.0f, 0.12f, 0.008f, 0.14f, 0.06f)
+               .eg(I, 0.022f, 0.80f, 0.95f, 0.090f).eg(II, 0.008f, 0.105f, 0.42f, 0.065f)
+               .level(I, 0.14f, 0.085f).level(II, 0.95f, 0.040f).mix(0.20f)
+               .touch(I, 0.12f, 0.84f, 0.22f, 0.34f).touch(II, 0.04f, 0.80f, 0.08f, 0.42f)
+               .sub(subSine, 5.2f, 0.0f).subAt(0.038f, 0.088f)
+               .g(P_voiceDispersion, 0.03f).g(P_drift, 0.01f).g(P_analogNoise, 0.0f)
                .contour(0.10f, -0.14f, 0.03f, -0.04f)
-               .level(I, 0.12f, 0.065f).level(II, 0.95f, 0.035f)
-               .touch(I, 0.10f, 0.84f, 0.16f, 0.35f).touch(II, 0.04f, 0.72f, 0.08f, 0.46f)
-               .eg(I, 0.021f, 0.80f, 0.95f, 0.080f));
+               .cineFx(0, fx::ExtModel::hall, 0.16f, 0.42f, 0.50f, 0.56f, 0.16f)
+               .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.68f, 0.78f, 0.85f, 0.0f)
+               .handStaged());
     add("Breathy Flute", "Winds", { "noise", "aftertouch", "velocity" },
         "A softer modeled flute body supports a stronger, separately sustained air stream. Its cushioned onset and darker harmonics favor quiet phrases; pressure increases breath and body together.",
         winds().wave(I, false, true, 0.80f).level(I, 0.13f, 0.448f)
@@ -98,24 +96,21 @@ void buildWinds(Builder& add)
                .touch(I, 0.08f, 0.78f, 0.06f, 0.20f).touch(II, 0.04f, 0.84f, 0.0f, 0.0f)
                .eg(I, 0.007f, 0.30f, 0.97f, 0.037f));
     add("Clarinet", "Winds", { "aftertouch", "velocity" },
-        "A modeled clarinet body emphasizes the hollow odd harmonics while allowing a restrained register-dependent upper edge. A separate short tongue and breath rank support the onset; pressure increases reed intensity without broad pitch wobble.",
-        winds().wave(I, false, true).pw(I, 0.5f).hpf(I, 50.0f).lpf(I, 1900.0f, 0.12f)
-               .level(I, 0.95f, 0.27f).feg(I, 0.08f, 0.22f, 0.015f, 0.28f, 0.10f)
-               .eg(I, 0.022f, 0.55f, 0.94f, 0.15f)
-               // Keep the reed body dominant while making its tongued onset present.
-               .wave(II, false, false, 0.0f, 0.65f).hpf(II, 850.0f).lpf(II, 5800.0f, 0.04f)
-               .level(II, 0.95f, 0.35f).eg(II, 0.003f, 0.18f, 0.12f, 0.06f)
-               .feg(II, 0.0f, 0.16f, 0.003f, 0.16f, 0.06f)
-               .touch(I, 0.12f, 0.812f, 0.16f, 0.504f).touch(II, 0.04f, 1.0f, 0.04f, 0.252f)
-               .mix(0.14f).subAt(0.04f, 0.07f)
-               .body(I, body::Model::clarinet, 0.98f, 0.55f, 1.00f).bodySize(I, 1.0f)
-               .hpf(I, 25.0f).lpf(I, 6200.0f, 0.08f).level(I, 0.95f, 0.434f)
-               .wave(II, false, false, 0.0f, 0.20f).hpf(II, 900.0f).mix(0.08f)
-               .eg(I, 0.014f, 0.55f, 0.96f, 0.095f)
-               .contour(0.04f, -0.05f, 0.02f, -0.07f)
-               .level(I, 0.95f, 0.065f).level(II, 0.95f, 0.025f)
-               .touch(I, 0.12f, 1.0f, 0.16f, 0.65f).touch(II, 0.04f, 0.92f, 0.04f, 0.40f)
-               .eg(I, 0.011f, 0.55f, 0.98f, 0.066f));
+        "A woody Bb clarinet body contrasts deeply hollow odd-harmonic chalumeau lows with a singing clarion register. A crisp single-reed tongue onset and subtle recital room keep phrases articulate and warm.",
+        winds().wave(I, false, true).pw(I, 0.5f).wave(II, false, false, 0.0f, 0.30f)
+               .body(I, body::Model::clarinet, 1.0f, 0.56f, 1.00f).bodySize(I, 1.0f)
+               .hpf(I, 25.0f).lpf(I, 6600.0f, 0.06f)
+               .hpf(II, 950.0f).lpf(II, 5200.0f, 0.04f)
+               .feg(I, 0.07f, 0.20f, 0.015f, 0.28f, 0.10f).feg(II, 0.0f, 0.14f, 0.003f, 0.12f, 0.05f)
+               .eg(I, 0.013f, 0.55f, 0.98f, 0.072f).eg(II, 0.003f, 0.065f, 0.0f, 0.035f)
+               .level(I, 0.95f, 0.080f).level(II, 0.95f, 0.030f).mix(0.08f)
+               .touch(I, 0.12f, 0.98f, 0.18f, 0.55f).touch(II, 0.04f, 0.92f, 0.04f, 0.30f)
+               .sub(subSine, 5.1f, 0.0f).subAt(0.032f, 0.062f)
+               .g(P_voiceDispersion, 0.025f).g(P_drift, 0.01f).g(P_analogNoise, 0.0f)
+               .contour(0.04f, -0.06f, 0.02f, -0.07f)
+               .cineFx(0, fx::ExtModel::hall, 0.15f, 0.38f, 0.46f, 0.52f, 0.14f)
+               .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.72f, 0.78f, 0.85f, 0.0f)
+               .handStaged());
     add("Bass Clarinet", "Winds", { "aftertouch", "velocity", "dual-rank" },
         "A 16' clarinet body uses a larger bore geometry and a lower register transition, retaining a woody fundamental beneath a quieter upper reed band. The softer breath onset and restrained pressure vibrato keep low-register phrases clear.",
         winds().wave(I, false, true, 0.08f).wave(II, false, true, 0.0f, 0.018f)
@@ -135,23 +130,22 @@ void buildWinds(Builder& add)
                .touch(I, 0.11f, 1.0f, 0.20f, 0.72f).touch(II, 0.12f, 0.78f, 0.18f, 0.45f)
                .eg(I, 0.033f, 0.75f, 0.98f, 0.10f).eg(II, 0.023f, 0.55f, 0.80f, 0.075f));
     add("Oboe", "Winds", { "resonance", "aftertouch", "velocity" },
-        "A focused modeled double-reed spectrum combines a strong nasal center with a smaller upper edge. The ranks speak at slightly different times; velocity sharpens the tongue while pressure changes harmonic intensity during the hold.",
-        winds().wave(I, false, true).pw(I, 0.72f).hpf(I, 140.0f, 0.06f).lpf(I, 2500.0f, 0.25f)
-               .wave(II, true, false).hpf(II, 850.0f).lpf(II, 2800.0f, 0.20f)
-               .level(I, 0.95f, 0.56f).level(II, 0.40f, 0.455f)
-               .feg(I, 0.05f, 0.20f, 0.028f, 0.40f, 0.15f).feg(II, 0.08f, 0.12f, 0.045f, 0.90f, 0.12f)
-               .eg(I, 0.025f, 0.65f, 0.90f, 0.18f).eg(II, 0.040f, 0.80f, 0.88f, 0.15f)
-               .touch(I, 0.10f, 0.91f, 0.14f, 0.49f).touch(II, 0.10f, 0.4375f, 0.12f, 0.385f)
-               .mix(0.16f).subAt(0.05f, 0.095f).res(0.08f)
-               .body(I, body::Model::oboe, 0.98f, 0.68f, 0.95f).bodySize(I, 1.0f)
-               .body(II, body::Model::oboe, 0.36f, 0.81f, 0.80f).bodySize(II, 0.98f)
-               .hpf(I, 70.0f, 0.03f).lpf(I, 7600.0f, 0.12f)
-               .hpf(II, 1000.0f).lpf(II, 7200.0f, 0.09f).level(II, 0.40f, 0.35f).mix(0.13f)
-               .eg(I, 0.013f, 0.65f, 0.94f, 0.105f).touch(I, 0.10f, 0.91f, 0.20f, 0.36f)
-               .subAt(0.04f, 0.07f).contour(0.04f, -0.10f, 0.02f, -0.08f)
-               .level(I, 0.95f, 0.055f).level(II, 0.40f, 0.030f)
-               .touch(I, 0.10f, 1.0f, 0.20f, 0.85f).touch(II, 0.10f, 0.72f, 0.12f, 0.52f)
-               .eg(I, 0.010f, 0.65f, 0.98f, 0.070f).eg(II, 0.018f, 0.40f, 0.84f, 0.065f));
+        "An unmistakable pastoral oboe with strong 1.32 kHz and 2.82 kHz double-reed formants, crisp tongued reed attack, warm lyrical aftertouch vibrato, and subtle orchestral hall acoustics.",
+        winds().wave(I, false, true).pw(I, 0.72f).wave(II, true, false)
+               .body(I, body::Model::oboe, 1.0f, 0.68f, 0.95f).bodySize(I, 1.0f)
+               .body(II, body::Model::oboe, 0.90f, 0.82f, 0.65f).bodySize(II, 0.96f)
+               .hpf(I, 75.0f, 0.03f).lpf(I, 7800.0f, 0.08f)
+               .hpf(II, 1050.0f, 0.06f).lpf(II, 6200.0f, 0.08f)
+               .feg(I, 0.05f, 0.18f, 0.022f, 0.38f, 0.12f).feg(II, 0.06f, 0.14f, 0.012f, 0.25f, 0.08f)
+               .eg(I, 0.012f, 0.65f, 0.98f, 0.075f).eg(II, 0.010f, 0.30f, 0.62f, 0.055f)
+               .level(I, 0.95f, 0.075f).level(II, 0.45f, 0.032f).mix(0.12f)
+               .touch(I, 0.10f, 0.98f, 0.24f, 0.68f).touch(II, 0.10f, 0.80f, 0.16f, 0.45f)
+               .sub(subSine, 5.4f, 0.0f).subAt(0.038f, 0.075f).res(0.06f)
+               .g(P_voiceDispersion, 0.025f).g(P_drift, 0.01f).g(P_analogNoise, 0.0f)
+               .contour(0.04f, -0.10f, 0.02f, -0.08f)
+               .cineFx(0, fx::ExtModel::hall, 0.16f, 0.40f, 0.48f, 0.54f, 0.15f)
+               .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.72f, 0.78f, 0.85f, 0.0f)
+               .handStaged());
     add("English Horn", "Winds", { "resonance", "aftertouch", "velocity" },
         "A larger double-reed body shifts the resonant bands downward while keeping the played pitch intact. Its rounded fundamental, broader articulation and gentler nasal edge distinguish the voice from Oboe even at the same sounding note.",
         winds().wave(I, false, true, 0.18f, 0.012f).pw(I, 0.68f).wave(II, false, true).pw(II, 0.74f)
@@ -170,23 +164,21 @@ void buildWinds(Builder& add)
                .touch(I, 0.08f, 1.0f, 0.17f, 0.70f).touch(II, 0.10f, 0.72f, 0.14f, 0.48f)
                .eg(I, 0.030f, 0.85f, 0.98f, 0.11f).eg(II, 0.043f, 0.65f, 0.83f, 0.09f));
     add("Bassoon", "Winds", { "aftertouch", "velocity", "dual-rank" },
-        "A 16' modeled bassoon spectrum pairs a woody low body with a smaller nasal overtone band. The definite tongue and compact release keep low lines separated, while pressure adds body and controlled reed brightness.",
-        winds().wave(I, false, true, 0.06f).pw(I, 0.65f)
-               .wave(II, false, true, 0.0f, 0.012f).pw(II, 0.78f).feet(Both, f16)
-               .hpf(I, 40.0f).lpf(I, 1200.0f, 0.16f).level(I, 0.95f, 0.51f)
-               .hpf(II, 400.0f).lpf(II, 1800.0f, 0.17f).level(II, 0.46f, 0.374f)
-               .feg(I, 0.06f, 0.24f, 0.018f, 0.32f, 0.12f)
-               .eg(I, 0.035f, 0.70f, 0.90f, 0.16f).eg(II, 0.020f, 0.45f, 0.78f, 0.12f)
-               .touch(I, 0.12f, 0.986f, 0.12f, 0.442f).touch(II, 0.12f, 0.595f, 0.15f, 0.34f)
-               .mix(0.18f).sub(subSine, 4.7f, 0.0f).subAt(0.03f, 0.075f).res(0.06f)
-               .body(I, body::Model::bassoon, 0.98f, 0.49f, 1.20f).bodySize(Both, 1.0f)
-               .body(II, body::Model::bassoon, 0.45f, 0.64f, 1.00f)
-               .hpf(I, 22.0f).lpf(I, 4800.0f, 0.10f).hpf(II, 330.0f).lpf(II, 5400.0f, 0.08f)
-               .eg(I, 0.020f, 0.70f, 0.94f, 0.095f).mix(0.14f)
+        "A rich 16' orchestral bassoon pairs a warm 495 Hz woody double-reed resonance with a crisp articulated tongue and compact release in a natural scoring room.",
+        winds().wave(I, false, true, 0.06f).pw(I, 0.65f).wave(II, false, true, 0.0f, 0.010f).pw(II, 0.78f).feet(Both, f16)
+               .body(I, body::Model::bassoon, 1.0f, 0.52f, 1.20f).bodySize(I, 1.0f)
+               .body(II, body::Model::bassoon, 0.90f, 0.68f, 0.90f).bodySize(II, 0.96f)
+               .hpf(I, 24.0f).lpf(I, 5200.0f, 0.08f).hpf(II, 340.0f).lpf(II, 5400.0f, 0.07f)
+               .feg(I, 0.06f, 0.22f, 0.018f, 0.30f, 0.10f).feg(II, 0.04f, 0.16f, 0.010f, 0.20f, 0.07f)
+               .eg(I, 0.018f, 0.70f, 0.98f, 0.072f).eg(II, 0.012f, 0.35f, 0.56f, 0.050f)
+               .level(I, 0.95f, 0.085f).level(II, 0.48f, 0.038f).mix(0.14f)
+               .touch(I, 0.12f, 0.98f, 0.18f, 0.62f).touch(II, 0.12f, 0.80f, 0.16f, 0.42f)
+               .sub(subSine, 4.7f, 0.0f).subAt(0.028f, 0.068f).res(0.05f)
+               .g(P_voiceDispersion, 0.025f).g(P_drift, 0.01f).g(P_analogNoise, 0.0f)
                .contour(0.12f, 0.04f, 0.04f, -0.10f)
-               .level(I, 0.95f, 0.070f).level(II, 0.46f, 0.040f)
-               .touch(I, 0.12f, 1.0f, 0.12f, 0.72f).touch(II, 0.12f, 0.78f, 0.15f, 0.45f)
-               .eg(I, 0.018f, 0.70f, 0.98f, 0.065f).eg(II, 0.014f, 0.45f, 0.65f, 0.050f));
+               .cineFx(0, fx::ExtModel::hall, 0.15f, 0.38f, 0.46f, 0.48f, 0.14f)
+               .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.82f, 0.78f, 0.90f, 0.0f)
+               .handStaged());
     add("Soprano Reed", "Winds", { "aftertouch", "velocity", "init-bend" },
         "A bright modeled reed body supports a lighter narrow-pulse upper band. A restrained onset scoop and stable tuning keep upper-register lines focused; pressure supplies harmonic brightness and a small vibrato.",
         winds().wave(I, true, false).hpf(I, 125.0f).lpf(I, 2400.0f, 0.23f)

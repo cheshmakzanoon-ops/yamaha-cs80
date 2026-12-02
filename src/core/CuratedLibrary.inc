@@ -230,11 +230,14 @@ struct Program
         g(P_voiceMode, static_cast<float>(mode));
         return g(P_unisonDetune, unisonDetune);
     }
+    bool handStagedFlag = false;
+    Program& handStaged(bool v = true) { handStagedFlag = v; return *this; }
 };
 
 struct Builder
 {
     std::vector<FactoryPreset>& out;
+    std::vector<bool>* handStagedFlags = nullptr;
     void operator()(const char* name, const char* category, std::initializer_list<const char*> tags,
                     const char* description, const Program& program)
     {
@@ -247,6 +250,8 @@ struct Builder
             preset.tags.emplace_back(tag);
         preset.library = ProgramLibrary::curated;
         out.push_back(std::move(preset));
+        if (handStagedFlags != nullptr)
+            handStagedFlags->push_back(program.handStagedFlag);
     }
 };
 
@@ -265,9 +270,9 @@ struct Builder
 #include "curated/Fx.inc"
 #include "curated/Modern.inc"
 
-void buildLibrary(std::vector<FactoryPreset>& out)
+void buildLibrary(std::vector<FactoryPreset>& out, std::vector<bool>* handStagedFlags = nullptr)
 {
-    Builder add { out };
+    Builder add { out, handStagedFlags };
     buildBrass(add);
     buildStrings(add);
     buildPads(add);

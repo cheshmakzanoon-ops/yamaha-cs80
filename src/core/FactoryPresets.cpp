@@ -264,14 +264,18 @@ const std::vector<FactoryPreset>& curatedLibrary()
 {
     static const std::vector<FactoryPreset> library = [] {
         std::vector<FactoryPreset> l;
+        std::vector<bool> handStagedFlags;
         l.reserve(320);
-        curated::buildLibrary(l);
-        for (auto& preset : l)
+        handStagedFlags.reserve(320);
+        curated::buildLibrary(l, &handStagedFlags);
+        for (std::size_t i = 0; i < l.size(); ++i)
         {
+            auto& preset = l[i];
             for (const auto& level : kCalibratedLevels)
                 if (level.name != nullptr && preset.name == level.name)
                     preset.values[P_volume] = level.volume;
-            realism_enhancer::enhanceMusicalPreset(preset);
+            if (i >= handStagedFlags.size() || !handStagedFlags[i])
+                realism_enhancer::enhanceMusicalPreset(preset);
         }
         return l;
     }();

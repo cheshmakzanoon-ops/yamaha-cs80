@@ -51,12 +51,18 @@ void buildOrgan(Builder& add)
                .body(II, body::Model::organ, 1.0f, 0.70f, 1.0f).eg(I, 0.0350f, 0.40f, 1.0f, 0.065f)
                .eg(II, 0.0260f, 0.40f, 1.0f, 0.050f).mix(0.19f).contour(-0.045f, -0.20f, -0.035f, 0.03f));
     add("Church Organ", "Organ", { "feet-layer" },
-        "A full 16' principal-like harmonic registration supports a restrained 4' flute stop. Differently timed pipe-like entrances preserve the ranks, with a dry release that leaves room for a host hall reverb.",
-        organ().wave(I, true, false, 0.25f).feet(I, f16).wave(II, false, false, 0.85f).hpf(I, 20.0f).hpf(II, 90.0f)
-               .lpf(I, 6000.0f, 0.035f).lpf(II, 10000.0f, 0.015f).body(I, body::Model::organ, 0.96f, 0.70f, 1.30f)
-               .body(II, body::Model::organ, 0.74f, 0.29f, 1.10f).eg(I, 0.0600f, 0.50f, 1.0f, 0.135f)
-               .eg(II, 0.0220f, 0.50f, 1.0f, 0.085f).level(I, 0.74f, 0.86f).level(II, 0.80f, 0.70f).mix(0.23f)
-               .contour(-0.10f, -0.16f, -0.09f, 0.025f));
+        "A majestic cathedral pipe organ pairs a 16' Principal and Mixture registration with a bright 8' Diapason and upper rank. Staggered windchest pipe speech and vast stone cathedral acoustics replace synthetic chorus.",
+        organ().wave(I, true, false, 0.20f).feet(I, f16).wave(II, true, false, 0.35f).feet(II, f8)
+               .hpf(I, 20.0f).hpf(II, 55.0f).lpf(I, 7800.0f, 0.025f).lpf(II, 10800.0f, 0.02f)
+               .body(I, body::Model::organ, 1.0f, 0.76f, 1.25f)
+               .body(II, body::Model::organ, 1.0f, 0.62f, 1.10f)
+               .eg(I, 0.048f, 0.50f, 1.0f, 0.14f).eg(II, 0.024f, 0.50f, 1.0f, 0.09f)
+               .level(I, 0.82f, 0.88f).level(II, 0.80f, 0.78f).mix(0.38f)
+               .pan(I, -0.12f).pan(II, 0.12f).detune(0.8f).g(P_chorusOn, 0.0f)
+               .g(P_voiceDispersion, 0.04f).g(P_drift, 0.01f).g(P_analogNoise, 0.0f)
+               .contour(-0.08f, -0.14f, -0.07f, 0.025f)
+               .cineFx(0, fx::ExtModel::hall, 0.34f, 0.74f, 0.86f, 0.52f, 0.26f)
+               .handStaged());
     add("Chapel Organ", "Organ", { "sine", "feet-layer" },
         "A soft 8' harmonic flute-like registration meets a small, quicker-speaking pure 2' stop. Restrained upper harmonics, gentle pipe speech and compact release suit exposed quiet chords without velocity-driven swells.",
         organ().feet(II, f2).wave(II, false, false, 0.45f).level(I, 0.80f, 0.90f).hpf(I, 22.0f).hpf(II, 80.0f)

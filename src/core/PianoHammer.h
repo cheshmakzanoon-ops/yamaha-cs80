@@ -65,10 +65,10 @@ public:
         // other. Their absolute sum is one. Since each damped rotation has
         // norm <= 1 and its nonnegative drive sums to one, |board| <= level
         // for every sample, rate, size and strike. No output limiter is used.
-        constexpr std::array<double, 4> centers {185.0, 420.0, 1050.0, 2450.0};
-        constexpr std::array<double, 4> losses {58.0, 80.0, 125.0, 180.0};
-        constexpr std::array<double, 4> residues {0.34, -0.28, 0.23, -0.15};
-        const double level = 0.008 + 0.020 * touch * touch;
+        constexpr std::array<double, 4> centers {155.0, 340.0, 880.0, 2250.0};
+        constexpr std::array<double, 4> losses {44.0, 68.0, 115.0, 175.0};
+        constexpr std::array<double, 4> residues {0.36, -0.28, 0.22, -0.14};
+        const double level = 0.011 + 0.017 * touch * touch;
         for (std::size_t i = 0; i < resonances.size(); ++i)
         {
             auto& mode = resonances[i];

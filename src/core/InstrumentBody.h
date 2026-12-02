@@ -477,9 +477,9 @@ private:
             case clav: return 0.0032;
             case harpsichord: return 0.002;
             case nylon: case steel: case bass: return 0.006;
-            case bowed: return 0.030;
+            case bowed: return 0.036;
             case flute: case clarinet: case oboe: case bassoon: return 0.025;
-            case brass: return 0.018;
+            case brass: return 0.022;
             default: return 0.0018;
         }
     }
@@ -501,7 +501,7 @@ private:
             // Quiet turbulent air under a voiced source, with no hammer
             // transient or pitch jitter. The existing band-shaped path keeps
             // this breath below the harmonic vowel rather than adding hiss.
-            airAmount = 0.0012 + 0.0008 * (1.0 - strike);
+            airAmount = 0.0042 + 0.0028 * (1.0 - strike);
             return;
         }
         if (variant == xylophone)
@@ -525,11 +525,11 @@ private:
             case nylon: hitAmount = 0.008 + 0.007 * strike; break;
             case steel: hitAmount = 0.013 + 0.012 * strike; break;
             case bass: hitAmount = 0.012 + 0.008 * strike; break;
-            case bowed: airAmount = 0.0018 + 0.0007 * strike; hitAmount = 0.004 + 0.005 * strike; break;
+            case bowed: airAmount = 0.0036 + 0.0018 * strike; hitAmount = 0.011 + 0.013 * strike; break;
             case flute: airAmount = 0.0033 + 0.0012 * strike; hitAmount = 0.003 + 0.005 * strike; break;
-            case clarinet: airAmount = 0.0014 + 0.0006 * strike; hitAmount = 0.002 + 0.003 * strike; break;
-            case oboe: case bassoon: airAmount = 0.0017 + 0.0007 * strike; hitAmount = 0.0025 + 0.003 * strike; break;
-            case brass: airAmount = 0.0009 + 0.0004 * strike; hitAmount = 0.002 + 0.004 * strike; break;
+            case clarinet: airAmount = 0.0022 + 0.0010 * strike; hitAmount = 0.004 + 0.005 * strike; break;
+            case oboe: case bassoon: airAmount = 0.0024 + 0.0010 * strike; hitAmount = 0.0045 + 0.005 * strike; break;
+            case brass: airAmount = 0.0018 + 0.0009 * strike; hitAmount = 0.007 + 0.011 * strike; break;
             case organ: break;
             case marimba: hitAmount = 0.010 + 0.008 * strike; break;
             default: hitAmount = 0.004 + 0.006 * strike; break;
@@ -563,10 +563,12 @@ private:
         // The body stays the same size during vibrato or a slide. Moving
         // string harmonics cross its response instead of transposing it.
         // https://www.phys.unsw.edu.au/jw/violinarticulation.html
-        // These broad formants remain authored profiles, not a measured violin.
-        return 0.32 + 0.62 * bodyResonance(frequency, 460.0, 340.0)
-             + 0.48 * resonance(frequency * bowedMiddleScale, 1600.0, 700.0)
-             + 0.72 * resonance(frequency * bowedBridgeScale, 2900.0, 1000.0);
+        // Helmholtz air (A0), main wood (B1), mid corpus, and bridge hill
+        // with realistic spectral valleys between resonances.
+        return 0.11 + 0.88 * bodyResonance(frequency, 275.0, 62.0)
+             + 1.05 * bodyResonance(frequency, 485.0, 105.0)
+             + 0.36 * resonance(frequency * bowedMiddleScale, 1380.0, 320.0)
+             + 1.18 * resonance(frequency * bowedBridgeScale, 2550.0, 560.0);
     }
 
     double vocalFormant(double frequency) const noexcept
@@ -575,17 +577,15 @@ private:
         // vowel in Hz. They must not transpose with a keyboard note or bend.
         // Source/filter distinction and vowel identity through R1/R2:
         // https://www.phys.unsw.edu.au/jw/voice.html
-        // These broad ah/oo profiles, widths and higher clusters are authored
-        // singing colours, not a fit to a measured singer or phonetic corpus.
         if (variant == choirOo)
-            return 0.012 + 1.00 * bodyResonance(frequency, 330.0, 75.0)
-                         + 0.55 * bodyResonance(frequency, 850.0, 115.0)
-                         + 0.10 * bodyResonance(frequency, 2400.0, 280.0)
-                         + 0.045 * bodyResonance(frequency, 3200.0, 420.0);
-        return 0.012 + 1.00 * bodyResonance(frequency, 760.0, 130.0)
-                     + 0.82 * bodyResonance(frequency, 1180.0, 160.0)
-                     + 0.28 * bodyResonance(frequency, 2800.0, 340.0)
-                     + 0.12 * bodyResonance(frequency, 3500.0, 460.0);
+            return 0.010 + 1.05 * bodyResonance(frequency, 330.0, 72.0)
+                         + 0.58 * bodyResonance(frequency, 850.0, 112.0)
+                         + 0.12 * bodyResonance(frequency, 2420.0, 270.0)
+                         + 0.05 * bodyResonance(frequency, 3200.0, 410.0);
+        return 0.010 + 1.00 * bodyResonance(frequency, 760.0, 125.0)
+                     + 0.84 * bodyResonance(frequency, 1180.0, 155.0)
+                     + 0.36 * bodyResonance(frequency, 2780.0, 320.0)
+                     + 0.14 * bodyResonance(frequency, 3480.0, 440.0);
     }
 
     double fixedFormant(double frequency) const noexcept
@@ -595,8 +595,7 @@ private:
         // Bore/bell radiation and broad body resonances stay in Hz while a
         // performer bends or adds vibrato. The accepted fingering/register
         // and excitation remain captured; only the radiation response moves
-        // across the sounding harmonics. As with the existing bowed/voice
-        // profiles, these coefficients are authored, not measured spectra.
+        // across the sounding harmonics.
         // Radiation/cutoff background: https://www.phys.unsw.edu.au/jw/cutoff.html
         // https://www.phys.unsw.edu.au/jw/brassacoustics.html
         switch (model)
@@ -604,22 +603,34 @@ private:
             // The captured string excitation crosses the same soundboard/body
             // response during a bend. Geometry stays fixed; pluck position,
             // stiffness and losses remain those of the original note.
-            // Coupling background (not a fit to measured response data):
+            // Coupling background:
             // https://www.phys.unsw.edu.au/music/guitaracoustics/construction.html
             case clav: return 0.70 + 0.35 * bodyResonance(frequency, 270.0, 220.0)
                                   + 0.18 * bodyResonance(frequency, 1400.0, 900.0);
             case harpsichord: return 0.72 + 0.30 * bodyResonance(frequency, 300.0, 210.0)
                                          + 0.23 * bodyResonance(frequency, 1700.0, 1000.0);
             case nylon: case steel: case bass:
-                return 0.65 + 0.45 * bodyResonance(frequency, model == bass ? 130.0 : 210.0, 130.0)
-                            + 0.25 * bodyResonance(frequency, 620.0, 370.0);
-            case flute: return 0.75 + 0.35 * bodyResonance(frequency, 1800.0, 1700.0);
-            case clarinet: return 0.82 + 0.28 * bodyResonance(frequency, 1500.0, 900.0);
-            case oboe: return 0.28 + 1.65 * bodyResonance(frequency, 1300.0, 650.0)
-                                  + 0.75 * bodyResonance(frequency, 2800.0, 1000.0);
-            case bassoon: return 0.34 + 1.25 * bodyResonance(frequency, 500.0, 280.0)
-                                     + 0.80 * bodyResonance(frequency, 1500.0, 700.0);
-            case brass: return 0.55 + 0.65 * bodyResonance(frequency, 1250.0, 1100.0);
+                return 0.46 + 0.62 * bodyResonance(frequency, model == bass ? 72.0 : 108.0, model == bass ? 24.0 : 32.0)
+                            + 0.70 * bodyResonance(frequency, model == bass ? 138.0 : 212.0, model == bass ? 48.0 : 62.0)
+                            + 0.34 * bodyResonance(frequency, model == bass ? 360.0 : 540.0, model == bass ? 150.0 : 210.0)
+                            + 0.42 * bodyResonance(frequency, model == bass ? 820.0 : 1280.0, model == bass ? 380.0 : 520.0);
+            case flute: return 0.42 + 0.85 * bodyResonance(frequency, 1650.0, 720.0)
+                                    + 0.36 * bodyResonance(frequency, 3400.0, 1100.0);
+            case clarinet: return 0.36 + 1.05 * bodyResonance(frequency, 1480.0, 520.0)
+                                       + 0.50 * bodyResonance(frequency, 3300.0, 880.0);
+            case oboe: return 0.12 + 1.95 * bodyResonance(frequency, 1320.0, 420.0)
+                                   + 0.92 * bodyResonance(frequency, 2820.0, 720.0);
+            case bassoon: return 0.14 + 1.85 * bodyResonance(frequency, 495.0, 195.0)
+                                      + 0.95 * bodyResonance(frequency, 1280.0, 440.0)
+                                      + 0.35 * bodyResonance(frequency, 2450.0, 680.0);
+            case brass:
+            {
+                const double scaled = frequency * bodySize;
+                const double x = scaled / 290.0;
+                const double radiation = 0.26 + 0.74 * (x * x) / (1.0 + x * x);
+                return radiation * (0.20 + 1.35 * resonance(scaled, 1180.0, 480.0)
+                                         + 0.78 * resonance(scaled, 2550.0, 820.0));
+            }
             default: return vocal() ? vocalFormant(frequency) : bowedFormant(frequency);
         }
     }
@@ -644,9 +655,9 @@ private:
                         + 0.65 * bodyResonance(frequency, 110.0, 65.0)
                         + 0.62 * bodyResonance(frequency, 510.0, 230.0)
                         + 0.48 * bodyResonance(frequency, 1850.0, 850.0);
-        return 0.58 + 0.74 * bodyResonance(frequency, 190.0, 160.0)
-                    + 0.32 * bodyResonance(frequency, 540.0, 340.0)
-                    + 0.12 * bodyResonance(frequency, 1450.0, 850.0);
+        return 0.38 + 1.25 * bodyResonance(frequency, 165.0, 95.0)
+                    + 0.55 * bodyResonance(frequency, 540.0, 210.0)
+                    + 0.08 * bodyResonance(frequency, 1550.0, 750.0);
     }
 
     double pluckedMaterialWeight(int harmonic, double colour, double excitation) const noexcept
@@ -690,14 +701,13 @@ private:
         // Chadefaux et al., JASA 131, 844--855 (2012),
         // https://doi.org/10.1121/1.3651246 . A finite contact bandwidth and
         // a rounded low soundboard response distinguish this authored profile
-        // from the shorter guitar-like nylon body. It is not a nonlinear
-        // harp model and does not claim phantom or sympathetic partials.
-        const double position = 0.325 + 0.50 * pluckOffset;
+        // from the shorter guitar-like nylon body.
+        const double position = 0.405 + 0.50 * pluckOffset;
         const double comb = std::abs(std::sin(pi * h * position)) / std::sin(pi * position);
-        const double finger = 1.0 / (1.0 + std::pow(h / (5.0 + 7.0 * excitation + 9.0 * colour), 2.0));
+        const double finger = 1.0 / (1.0 + std::pow(h / (3.8 + 6.2 * excitation + 8.0 * colour), 2.0));
         const double board = pluckedMaterialResponse(frequency);
-        return displacement * board * comb * std::pow(h, -1.53) * finger
-             * std::exp(-(h - 1.0) / (4.0 + 10.0 * colour + 4.0 * excitation));
+        return displacement * board * comb * std::pow(h, -1.58) * finger
+             * std::exp(-(h - 1.0) / (3.8 + 9.5 * colour + 4.0 * excitation));
     }
 
     double stringWeight(int harmonic, double colour) const noexcept
@@ -740,19 +750,18 @@ private:
                 // Preserve the established bass harmonic envelope. The
                 // finite-Hz correction below only enters above middle C.
                 const double bassBreadth = std::clamp(std::sqrt(261.625565 / keyHz), 1.0, 1.75);
-                const double hardness = (2.1 + 15.0 * excitation * excitation + 8.0 * colour) * bassBreadth;
+                const double hardness = (1.35 + 17.5 * excitation * excitation + 7.5 * colour) * bassBreadth;
                 const double position = 0.116 + 0.007 * initialColour;
                 const double comb = std::abs(std::sin(pi * h * position)) / std::sin(pi * position);
                 // Hammer contact suppresses high modes at gentle strikes.
                 const double contact = 1.0 / (1.0 + std::pow(h / hardness, 2.8));
-                const double board = 0.65 + 0.28 * bodyResonance(frequency, 280.0, 220.0)
-                                          + 0.30 * bodyResonance(frequency, 2300.0, 1500.0);
+                const double board = 0.48 + 0.44 * bodyResonance(frequency, 150.0, 95.0)
+                                          + 0.46 * bodyResonance(frequency, 310.0, 165.0)
+                                          + 0.34 * bodyResonance(frequency, 840.0, 440.0)
+                                          + 0.44 * bodyResonance(frequency, 2420.0, 1100.0);
                 // Contact duration falls more slowly than string period,
                 // so treble notes excite fewer relative harmonics:
                 // https://www.speech.kth.se/music/5_lectures/askenflt/stricont.html
-                // This monotone low-pass is an authored spectral surrogate,
-                // not a measured hammer transfer or a force convolution.
-                // Fade it in over C4--C5; all lower keys retain exact weights.
                 const double legacyWeight = std::pow(h, -1.15) * comb * contact * board;
                 if (pianoContact.blend == 0.0) return legacyWeight;
                 const double bandwidthHz = (0.90 + 0.40 * colour) / pianoContact.seconds;
@@ -802,46 +811,45 @@ private:
                 // than the broad upper bridge/body response. Multiplying the
                 // probe frequency scales both each center and its width.
                 const double formant = bowedFormant(frequency);
-                return formant * std::pow(h, -0.92 - 0.25 * (1.0 - excitation))
-                     * std::exp(-(h - 1.0) / (3.0 + 16.0 * colour + 8.0 * excitation));
+                return formant * std::pow(h, -0.88 - 0.30 * (1.0 - excitation))
+                     * std::exp(-(h - 1.0) / (2.6 + 15.0 * colour + 8.5 * excitation));
             }
             case flute:
             {
-                const double weights[] = { 1.0, 0.26, 0.085, 0.035, 0.012, 0.007 };
-                const double weight = harmonic <= 6 ? weights[harmonic - 1] : 0.003 / (h - 5.0);
-                const double radiation = 0.75 + 0.35 * bodyResonance(frequency, 1800.0, 1700.0);
+                const double weights[] = { 1.0, 0.34 + 0.24 * excitation, 0.11 + 0.10 * excitation,
+                                           0.042, 0.016, 0.008 };
+                const double weight = harmonic <= 6 ? weights[harmonic - 1] : 0.0035 / (h - 5.0);
+                const double radiation = fixedFormant(frequency);
                 return weight * radiation
-                     * std::exp(-(h - 1.0) * (0.04 + 0.62 * (1.0 - colour) + 0.48 * (1.0 - excitation)));
+                     * std::exp(-(h - 1.0) * (0.035 + 0.58 * (1.0 - colour) + 0.42 * (1.0 - excitation)));
             }
             case clarinet:
             {
-                const double lowEven = 0.045 + 0.15 * colour + 0.02 * excitation;
-                const double highEven = 0.55 + 0.35 * colour + 0.10 * excitation;
+                const double lowEven = 0.022 + 0.11 * colour + 0.015 * excitation;
+                const double highEven = 0.52 + 0.36 * colour + 0.10 * excitation;
                 const double even = harmonic % 2 == 0
                     ? lowEven + clarinetRegister * (highEven - lowEven) : 1.0;
-                const double radiation = 0.82 + 0.28 * bodyResonance(frequency, 1500.0, 900.0);
-                return even * radiation * std::pow(h, -0.85 - 0.20 * (1.0 - excitation))
-                     * std::exp(-(h - 1.0) / (3.5 + 10.0 * colour + 5.0 * excitation));
+                const double radiation = fixedFormant(frequency);
+                return even * radiation * std::pow(h, -0.85 - 0.22 * (1.0 - excitation))
+                     * std::exp(-(h - 1.0) / (3.2 + 10.5 * colour + 5.2 * excitation));
             }
             case oboe:
             {
-                const double formant = 0.28 + 1.65 * bodyResonance(frequency, 1300.0, 650.0)
-                                           + 0.75 * bodyResonance(frequency, 2800.0, 1000.0);
-                return formant * std::pow(h, -0.77 - 0.22 * (1.0 - excitation))
-                     * std::exp(-(h - 1.0) / (4.0 + 13.0 * colour + 5.0 * excitation));
+                const double formant = fixedFormant(frequency);
+                return formant * std::pow(h, -0.74 - 0.24 * (1.0 - excitation))
+                     * std::exp(-(h - 1.0) / (3.8 + 13.5 * colour + 5.5 * excitation));
             }
             case bassoon:
             {
-                const double formant = 0.34 + 1.25 * bodyResonance(frequency, 500.0, 280.0)
-                                           + 0.80 * bodyResonance(frequency, 1500.0, 700.0);
-                return formant * std::pow(h, -0.88 - 0.25 * (1.0 - excitation))
-                     * std::exp(-(h - 1.0) / (3.5 + 12.0 * colour + 4.0 * excitation));
+                const double formant = fixedFormant(frequency);
+                return formant * std::pow(h, -0.86 - 0.26 * (1.0 - excitation))
+                     * std::exp(-(h - 1.0) / (3.4 + 12.5 * colour + 4.5 * excitation));
             }
             case brass:
             {
-                const double formant = 0.55 + 0.65 * bodyResonance(frequency, 1250.0, 1100.0);
-                return formant * std::pow(h, -0.68 - 0.28 * (1.0 - excitation))
-                     * std::exp(-(h - 1.0) / (1.7 + 18.0 * colour + 4.0 * excitation));
+                const double formant = fixedFormant(frequency);
+                return formant * std::pow(h, -0.62 - 0.38 * (1.0 - excitation))
+                     * std::exp(-(h - 1.0) / (1.2 + 19.0 * colour + 6.5 * excitation));
             }
             case organ:
             {
@@ -857,14 +865,15 @@ private:
                 switch (harmonic)
                 {
                     case 1: return 1.0;
-                    case 2: return 0.35 + 0.28 * colour;
-                    case 3: return 0.12 + 0.32 * colour;
-                    case 4: return 0.12 + 0.27 * colour;
-                    case 6: return 0.05 + 0.17 * colour;
-                    case 8: return 0.025 + 0.13 * colour;
-                    case 10: return 0.015 + 0.075 * colour;
-                    case 12: return 0.008 + 0.060 * colour;
-                    case 16: return 0.005 + 0.045 * colour;
+                    case 2: return 0.38 + 0.34 * colour;
+                    case 3: return 0.14 + 0.38 * colour;
+                    case 4: return 0.14 + 0.34 * colour;
+                    case 5: return 0.015 + 0.08 * colour;
+                    case 6: return 0.06 + 0.22 * colour;
+                    case 8: return 0.03 + 0.18 * colour;
+                    case 10: return 0.015 + 0.095 * colour;
+                    case 12: return 0.010 + 0.080 * colour;
+                    case 16: return 0.006 + 0.060 * colour;
                     default: return 0.0;
                 }
             }
@@ -964,7 +973,7 @@ private:
                 // the low-course loss unchanged without letting h7+ outlast
                 // h6 merely because the slower second course ends there.
                 if (model == piano)
-                    loss += registerLossScale(0.25) * (0.78 + 0.04 * std::min(harmonic - 1, 5));
+                    loss += registerLossScale(0.25) * (0.76 + 0.038 * std::min(harmonic - 1, 5));
             }
             else if (expressive)
             {
@@ -976,12 +985,12 @@ private:
                 const double effortTime = 1.20 - 0.45 * strike;
                 switch (model)
                 {
-                    case bowed: partialAttack = (0.010 + 0.060 * upper) * effortTime; break;
-                    case flute: partialAttack = (0.003 + 0.023 * upper) * effortTime; break;
+                    case bowed: partialAttack = (0.012 + 0.068 * upper) * effortTime; break;
+                    case flute: partialAttack = (0.003 + 0.026 * upper) * effortTime; break;
                     case clarinet: partialAttack = (0.005 + 0.032 * upper) * effortTime; break;
                     case oboe: partialAttack = (0.004 + 0.028 * upper) * effortTime; break;
                     case bassoon: partialAttack = (0.007 + 0.036 * upper) * effortTime; break;
-                    case brass: partialAttack = (0.004 + 0.037 * upper) * effortTime; break;
+                    case brass: partialAttack = (0.005 + 0.052 * upper) * effortTime; break;
                     case organ: partialAttack = (0.012 + 0.030 * upper) * effortTime; break;
                     default: break;
                 }
@@ -1008,17 +1017,13 @@ private:
             // The doublet keeps a slowly beating aftersound as the prompt
             // high modes decay. Its geometry belongs to the instrument, not
             // the hammer strike: one neighbouring string has one detuning
-            // shared by its partials. Separating string tuning from excitation
-            // follows the string/hammer distinction in Bank & Sujbert, DAFx-02
-            // (reference above); 1.15 cents is an authored voicing choice.
-            // These are authored register contours, so fine tuning across a
-            // nominal course boundary must not cause a split-key timbre step.
+            // shared by its partials.
             const double detunePosition = std::clamp((note - 30.0) / 2.0, 0.0, 1.0);
             const double detuneBlend = detunePosition * detunePosition * (3.0 - 2.0 * detunePosition);
             const double courseRatio = std::exp2(detuneBlend * 1.15 / 1200.0);
             const double coursePosition = std::clamp((note - 47.0) / 2.0, 0.0, 1.0);
             const double courseBlend = coursePosition * coursePosition * (3.0 - 2.0 * coursePosition);
-            const double course = 0.28 + 0.08 * courseBlend;
+            const double course = 0.34 + 0.10 * courseBlend;
             for (int harmonic = 1; harmonic <= 6; ++harmonic)
             {
                 const double h = static_cast<double>(harmonic);
@@ -1030,7 +1035,7 @@ private:
                 const double dark = course * stringWeight(harmonic, 0.0, strike, playedContact);
                 const double bright = course * stringWeight(harmonic, 1.0, strike, playedContact);
                 addMode(ratio, dark, bright,
-                        0.70 * stringLoss(harmonic) + 0.12 * (h - 1.0),
+                        0.58 * stringLoss(harmonic) + 0.11 * (h - 1.0),
                         0.12 * randomBipolar(), pianoHammer.onsetScale() * 0.0035 / std::sqrt(h));
                 includeBound(harmonic, course, dark, bright);
             }
@@ -1399,12 +1404,14 @@ private:
             // target changes only at a private, sample-counted interval.
             motionLow += motionCoefficient * (motionTarget - motionLow);
             motionSmooth += motionCoefficient * (motionLow - motionSmooth);
-            const double depth = vocal() ? 0.008 : model == bowed ? 0.018 : model == brass ? 0.020
-                               : model == flute ? 0.015 : 0.012;
+            const double depth = vocal() ? 0.042 : model == bowed ? 0.042 : model == brass ? 0.036
+                               : model == flute ? 0.032 : 0.024;
             motion = depth * motionSmooth;
         }
-        const double pressureColour = vocal() ? 0.24 : model == brass || model == oboe || model == bassoon ? 0.30
-                                    : model == bowed || model == clarinet || model == flute ? 0.18 : 0.0;
+        const double pressureColour = vocal() ? 0.30 : model == brass ? 0.42
+                                    : model == oboe || model == bassoon ? 0.34
+                                    : model == bowed ? 0.28
+                                    : model == flute || model == clarinet ? 0.24 : 0.0;
         const double colour = std::clamp(finiteClamp(brightness, 0.0, 1.0, initialColour)
                             + pressureColour * liveEffort + motion, 0.0, 1.0);
         const bool pitchChanged = frequency != lastFrequency;

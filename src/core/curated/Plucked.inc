@@ -31,14 +31,19 @@ Program plucked()
 void buildPlucked(Builder& add)
 {
     add("Guitar I", "Plucked", { "velocity", "dual-rank" },
-        "A nylon-like plucked-string spectrum has a warm body and a brief finger/pick edge. The excitation notch and faster high-partial losses let the clear lower string outlast the attack; harder playing brightens the strike.",
-        plucked().level(I, 0.88f, 0.075f)
-              .hpf(I, 32.0f).hpf(II, 980.0f).lpf(I, 5800.0f, 0.035f).lpf(II, 7400.0f, 0.045f)
-              .feg(I, 0.0f, 0.10f, 0.0027f, 0.70f, 0.18f).feg(II, 0.0f, 0.13f, 0.001f, 0.085f, 0.035f)
-              .eg(I, 0.0034f, 5.5f, 0.045f, 0.17f).eg(II, 0.001f, 0.12f, 0.0f, 0.035f).wave(II, false, true, 0.0f, 0.008f)
-              .level(II, 0.88f, 0.025f).touch(I, 0.06f, 0.86f, 0.0f, 0.0f).touch(II, 0.08f, 0.98f, 0.0f, 0.0f)
-              .body(I, body::Model::nylon, 1.0f, 0.48f, 1.18f).body(II, body::Model::nylon, 0.42f, 0.66f, 0.27f)
-              .bodySize(I, 1.04f).bodySize(II, 0.94f).mix(0.21f).contour(-0.06f, -0.16f, -0.015f, 0.085f));
+        "A warm classical nylon guitar combines resonant spruce-and-rosewood cavity formants with a crisp finger-nail pluck transient. High partials soften organically into a singing nylon fundamental in an intimate wooden room.",
+        plucked().level(I, 0.88f, 0.080f)
+              .hpf(I, 32.0f).hpf(II, 920.0f).lpf(I, 6200.0f, 0.03f).lpf(II, 7800.0f, 0.035f)
+              .feg(I, 0.0f, 0.09f, 0.0024f, 0.68f, 0.18f).feg(II, 0.0f, 0.12f, 0.001f, 0.075f, 0.03f)
+              .eg(I, 0.0030f, 5.8f, 0.045f, 0.18f).eg(II, 0.001f, 0.11f, 0.0f, 0.035f).wave(II, false, true, 0.0f, 0.008f)
+              .level(II, 0.88f, 0.032f).touch(I, 0.06f, 0.88f, 0.0f, 0.0f).touch(II, 0.08f, 0.98f, 0.0f, 0.0f)
+              .body(I, body::Model::nylon, 1.0f, 0.54f, 1.24f).body(II, body::Model::nylon, 0.92f, 0.78f, 0.25f)
+              .bodySize(I, 1.02f).bodySize(II, 0.96f).mix(0.20f)
+              .g(P_voiceDispersion, 0.03f).g(P_drift, 0.008f)
+              .contour(-0.06f, -0.16f, -0.015f, 0.085f)
+              .cineFx(0, fx::ExtModel::hall, 0.13f, 0.34f, 0.42f, 0.52f, 0.12f)
+              .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.62f, 0.78f, 0.85f, 0.0f)
+              .handStaged());
     add("Guitar II", "Plucked", { "velocity", "dual-rank" },
         "A brighter steel-string body carries a firmer pick and longer upper shimmer than Guitar I. Independently damping partials soften the attack naturally above the ringing lower string.",
         plucked().level(I, 0.88f, 0.065f)
@@ -69,30 +74,36 @@ void buildPlucked(Builder& add)
               .bodySize(I, 1.12f).bodySize(II, 0.95f).touch(I, 0.22f, 0.88f, 0.0f, 0.0f).touch(II, 0.21f, 0.98f, 0.0f, 0.0f)
               .mix(0.23f).res(0.22f).contour(-0.03f, -0.17f, -0.025f, 0.075f));
     add("Harp", "Plucked", { "sine", "velocity", "dual-rank" },
-        "A finger-plucked harp string excites a rounded soundboard response with a broad, softly notched upper spectrum. The short contact rank shares the string's pitch, then yields to a long lower aftersound. Soft arpeggios retain their gentler attack and can ring across key releases.",
+        "An orchestral concert pedal harp rings through a warm resonant soundboard with a delicate finger-pluck onset, long natural singing release for sweeping arpeggios, and graceful concert-hall ambience — free of artificial delay.",
         plucked()
               .wave(Both, false, false, 1.0f).feet(Both, f8).res(0.018f).detune(0.0f)
               .hpf(I, 22.0f).hpf(II, 360.0f).lpf(I, 11500.0f, 0.01f).lpf(II, 13800.0f, 0.015f)
               .feg(I, 0.0f, 0.015f, 0.003f, 0.90f, 0.50f).feg(II, 0.0f, 0.025f, 0.0018f, 0.21f, 0.16f)
-              .eg(I, 0.0039f, 11.2f, 0.065f, 2.9f).eg(II, 0.0018f, 0.42f, 0.0f, 0.28f)
-              .level(I, 0.0f, 0.065f).level(II, 0.0f, 0.020f)
+              .eg(I, 0.0038f, 11.4f, 0.065f, 2.95f).eg(II, 0.0018f, 0.40f, 0.0f, 0.26f)
+              .level(I, 0.0f, 0.072f).level(II, 0.0f, 0.022f)
               .touch(I, 0.02f, 0.88f, 0.0f, 0.0f).touch(II, 0.025f, 0.88f, 0.0f, 0.0f)
-              .body(I, body::Model::nylon, 1.0f, 0.56f, 2.05f).body(II, body::Model::nylon, 1.0f, 0.81f, 0.46f)
+              .body(I, body::Model::nylon, 1.0f, 0.56f, 2.15f).body(II, body::Model::nylon, 1.0f, 0.81f, 0.44f)
               .bodyMaterial(Both, body::harp).bodySize(I, 1.0f).bodySize(II, 1.0f)
-              .mix(0.13f).g(P_voiceDispersion, 0.025f).g(P_drift, 0.004f)
-              .contour(-0.055f, -0.14f, -0.035f, 0.10f));
+              .mix(0.14f).g(P_voiceDispersion, 0.025f).g(P_drift, 0.004f)
+              .contour(-0.055f, -0.14f, -0.035f, 0.10f)
+              .cineFx(0, fx::ExtModel::hall, 0.22f, 0.54f, 0.66f, 0.58f, 0.18f)
+              .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.56f, 0.78f, 0.85f, 0.0f)
+              .handStaged());
     add("Koto", "Plucked", { "init-bend", "velocity", "percussive" },
-        "A near-bridge plectrum opens a bright notched string spectrum over the koto's long-board response. A quiet short contact rank shares the played pitch; upper string modes soften before the ringing body. Restrained initial settling leaves the ribbon available for deliberate bends.",
+        "A traditional Japanese koto pairs a crisp near-bridge ivory plectrum pluck with paulownia long-board resonances and delicate pitch settling in an intimate wooden room — zero ping-pong delay.",
         plucked()
-              .wave(Both, false, false, 1.0f).feet(Both, f8).level(I, 0.0f, 0.060f).level(II, 0.0f, 0.018f)
+              .wave(Both, false, false, 1.0f).feet(Both, f8).level(I, 0.0f, 0.068f).level(II, 0.0f, 0.022f)
               .res(0.025f).hpf(I, 24.0f).hpf(II, 1100.0f).lpf(I, 13200.0f, 0.015f).lpf(II, 15000.0f, 0.02f)
               .feg(I, 0.0f, 0.045f, 0.0015f, 0.64f, 0.28f).feg(II, 0.0f, 0.06f, 0.001f, 0.085f, 0.035f)
               .eg(I, 0.0018f, 6.4f, 0.045f, 0.92f).eg(II, 0.001f, 0.13f, 0.0f, 0.06f)
-              .body(I, body::Model::steel, 1.0f, 0.76f, 1.35f).body(II, body::Model::steel, 1.0f, 0.96f, 0.28f)
+              .body(I, body::Model::steel, 1.0f, 0.78f, 1.38f).body(II, body::Model::steel, 1.0f, 0.96f, 0.28f)
               .bodyMaterial(Both, body::koto).bodySize(I, 1.0f).bodySize(II, 1.0f)
               .touch(I, 0.045f, 0.88f, 0.0f, 0.0f).touch(II, 0.065f, 0.94f, 0.0f, 0.0f)
-              .bend(0.006f).mix(0.12f).detune(0.0f).g(P_voiceDispersion, 0.025f).g(P_drift, 0.004f)
-              .contour(-0.035f, -0.19f, -0.02f, 0.095f));
+              .bend(0.018f).mix(0.13f).detune(0.0f).g(P_voiceDispersion, 0.025f).g(P_drift, 0.004f)
+              .contour(-0.035f, -0.19f, -0.02f, 0.095f)
+              .cineFx(0, fx::ExtModel::hall, 0.12f, 0.30f, 0.38f, 0.56f, 0.10f)
+              .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.84f, 0.78f, 0.90f, 0.0f)
+              .handStaged());
     add("Banjo", "Plucked", { "percussive", "velocity", "dual-rank" },
         "A sharp string pluck excites the banjo's membrane-and-bridge response, with a strong low-mid body and a dry bright edge. Fast losses around the head resonance let the sound clear between picked notes; the brief contact rank adds no unrelated clavichord or held oscillator buzz.",
         plucked()

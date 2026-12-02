@@ -46,16 +46,19 @@ void buildBells(Builder& add)
               .body(I, body::Model::bell, 0.94f, 0.32f, 0.83f).body(II, body::Model::bell, 0.68f, 0.96f, 0.25f)
               .ring(191.0f, 0.0f, 0.001f, 0.63f, 0.41f).mix(0.25f).contour(-0.02f, -0.19f, -0.025f, 0.08f));
     add("Tubular Bells", "Bells", { "velocity", "dual-rank" },
-        "A struck tube carries a weak low spectrum and a bright octave nominal, with the near 2:3:4 upper group suggesting the played pitch. The separate hard contact shares the same tube tuning, then clears to leave its independently decaying metal modes.",
+        "Authentic orchestral cathedral chimes: struck tubular metal modes ring with a clear octave nominal and long natural decay in a stone cathedral hall, free of artificial shimmer or delay.",
         bell()
-              .feet(Both, f8).wave(Both, false, false, 1.0f).level(I, 0.0f, 0.11f).level(II, 0.0f, 0.045f)
+              .feet(Both, f8).wave(Both, false, false, 1.0f).level(I, 0.0f, 0.12f).level(II, 0.0f, 0.048f)
               .hpf(I, 28.0f).hpf(II, 1300.0f).lpf(I, 13500.0f, 0.01f).lpf(II, 16000.0f, 0.01f)
               .feg(Both, 0.0f, 0.0f, 0.001f, 0.25f, 0.2f)
-              .eg(I, 0.003f, 9.8f, 0.12f, 5.4f).eg(II, 0.001f, 0.24f, 0.0f, 0.14f)
-              .body(I, body::Model::bell, 1.0f, 0.70f, 2.10f).body(II, body::Model::bell, 1.0f, 0.97f, 0.37f)
+              .eg(I, 0.0025f, 9.8f, 0.12f, 5.4f).eg(II, 0.001f, 0.22f, 0.0f, 0.12f)
+              .body(I, body::Model::bell, 1.0f, 0.72f, 2.15f).body(II, body::Model::bell, 1.0f, 0.97f, 0.34f)
               .bodyMaterial(Both, body::tubular).touch(I, 0.0f, 0.98f, 0.0f, 0.0f).touch(II, 0.0f, 1.0f, 0.0f, 0.0f)
-              .ring(137.0f, 0.0f, 0.001f, 1.2f, 0.0f).mix(0.10f).g(P_voiceDispersion, 0.015f).g(P_drift, 0.0f)
-              .contour(-0.055f, -0.12f, -0.025f, 0.08f));
+              .ring(137.0f, 0.0f, 0.001f, 1.2f, 0.0f).mix(0.11f).g(P_voiceDispersion, 0.015f).g(P_drift, 0.0f)
+              .contour(-0.055f, -0.12f, -0.025f, 0.08f)
+              .cineFx(0, fx::ExtModel::hall, 0.26f, 0.68f, 0.78f, 0.58f, 0.22f)
+              .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.84f, 0.78f, 0.90f, 0.0f)
+              .handStaged());
     add("Glockenspiel", "Bells", { "feet-layer", "percussive" },
         "A hard, high-register metal-bar strike excites sparse inharmonic modes that track each key. The brightest modes fall away first above a clear ringing pitch; the upper rank adds a tiny hard-mallet accent.",
         bell()
@@ -112,14 +115,18 @@ void buildBells(Builder& add)
               .ring(83.0f, 0.0f, 0.001f, 1.0f, 0.0f).mix(0.12f).g(P_voiceDispersion, 0.01f).g(P_drift, 0.0f)
               .contour(-0.065f, -0.14f, -0.045f, 0.065f));
     add("Marimba", "Bells", { "percussive", "velocity", "dual-rank" },
-        "A wooden-bar spectrum carries a soft fundamental and quickly damped higher modes. A separate brief fourth-harmonic mallet knock supplies the strike; hard playing opens the upper wood color without a ring carrier.",
+        "A warm concert rosewood marimba with a deep woody fundamental, tuned 4:1 overtone, and soft yarn-mallet knock in an intimate dry studio room — zero artificial shimmer or delay.",
         bell()
               .feet(II, f2).wave(II, false, true, 0.18f).pw(II, 0.53f).level(II, 0.44f, 0.07f)
-              .ring(307.0f, 0.0f, 0.001f, 0.8f, 0.0f).hpf(I, 22.0f).hpf(II, 650.0f).lpf(I, 8800.0f, 0.015f)
-              .lpf(II, 10000.0f, 0.035f).feg(II, 0.0f, 0.10f, 0.001f, 0.065f, 0.045f).eg(I, 0.0024f, 3.8f, 0.0f, 1.40f)
-              .eg(II, 0.001f, 0.10f, 0.0f, 0.065f).body(I, body::Model::marimba, 1.0f, 0.49f, 1.10f)
-              .body(II, body::Model::marimba, 0.82f, 0.94f, 0.25f).touch(I, 0.015f, 0.92f, 0.0f, 0.0f)
-              .touch(II, 0.055f, 1.0f, 0.0f, 0.0f).mix(0.17f).contour(-0.055f, -0.22f, -0.03f, 0.13f));
+              .ring(307.0f, 0.0f, 0.001f, 0.8f, 0.0f).hpf(I, 22.0f).hpf(II, 650.0f).lpf(I, 8400.0f, 0.015f)
+              .lpf(II, 9800.0f, 0.03f).feg(II, 0.0f, 0.10f, 0.001f, 0.06f, 0.04f).eg(I, 0.0024f, 3.8f, 0.0f, 1.35f)
+              .eg(II, 0.001f, 0.095f, 0.0f, 0.06f).body(I, body::Model::marimba, 1.0f, 0.46f, 1.12f)
+              .body(II, body::Model::marimba, 0.88f, 0.82f, 0.25f).touch(I, 0.015f, 0.92f, 0.0f, 0.0f)
+              .touch(II, 0.055f, 1.0f, 0.0f, 0.0f).mix(0.16f).g(P_voiceDispersion, 0.02f).g(P_drift, 0.0f)
+              .contour(-0.055f, -0.22f, -0.03f, 0.13f)
+              .cineFx(0, fx::ExtModel::hall, 0.11f, 0.26f, 0.36f, 0.50f, 0.10f)
+              .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.66f, 0.78f, 0.85f, 0.0f)
+              .handStaged());
     add("Vibraphone", "Bells", { "sub-mod", "sine", "dual-rank" },
         "A long metal-bar body carries unequal higher-mode decays and a separately controlled fourth-harmonic strike. Smooth 5.2 Hz tremolo moves the full resonance while a continuous pitched body remains between the crests. Key release closes the damper; the sustain control can hold the resonance.",
         bell()

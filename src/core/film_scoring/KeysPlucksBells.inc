@@ -2,8 +2,22 @@
 void buildKeysPlucksBells(ScoreBuilder& add)
 {
     add("Nordic Felt Piano", { "keys-plucks-bells", "modern" },
-        "Intimate felt cinema keys with warm acoustic body resonance, expressive velocity touch, and lush velvet hall.",
-        ScoreProgram().wave(I, true, true, 0.28f).wave(II, false, true, 0.36f).feet(I, f8).feet(II, f8).hpf(I, 45.0f).hpf(II, 75.0f).lpf(I, 2059.635f, 0.10f).lpf(II, 2471.562f, 0.12f).feg(Both, 0.0f, 0.2911f, 0.004f, 1.2735f, 0.8194f).eg(Both, 0.003f, 1.2776f, 0.2344f, 0.7546f).touch(Both, 0.42f, 0.34f, 0.24f, 0.14f).pan(I, -0.16f).pan(II, 0.16f).detune(6.1654f).mix(0.48f).volume(0.54f).body(Both, body::Model::piano, 0.7342f, 0.4313f, 1.25f).cineFx(0, fx::ExtModel::dimChorus, 0.2751f, 0.20f, 0.38f, 0.66f, 0.62f).cineFx(1, fx::ExtModel::hall, 0.3209f, 0.719f, 0.72f, 0.4561f, 0.24f).cineFx(2, fx::ExtModel::studioEq, 0.62f, 0.56f, 0.52f, 0.52f, 0.60f).cineFx(3, fx::ExtModel::busComp, 0.36f, 0.28f, 0.56f, 0.28f, 0.28f));
+        "Intimate close-miked Nordic felt upright piano: 100% damped struck-string body with soft felt hammer warmth, delicate keybed thump, zero chorus or detune, and cozy dark wood-room ambience.",
+        ScoreProgram().wave(I, false, false, 0.85f).wave(II, false, false, 0.15f, 0.04f).feet(Both, f8)
+            .hpf(I, 24.0f).lpf(I, 2600.0f, 0.02f).hpf(II, 140.0f).lpf(II, 1600.0f, 0.02f)
+            .body(I, body::Model::piano, 1.0f, 0.22f, 1.40f).bodySize(I, 1.15f)
+            .body(II, body::Model::piano, 0.92f, 0.16f, 0.28f).bodySize(II, 1.18f)
+            .feg(I, 0.0f, 0.08f, 0.004f, 0.85f, 0.25f).feg(II, 0.0f, 0.06f, 0.002f, 0.18f, 0.08f)
+            .eg(I, 0.0038f, 7.6f, 0.0f, 0.34f).eg(II, 0.002f, 0.32f, 0.0f, 0.08f)
+            .level(I, 1.00f, 0.16f).level(II, 0.94f, 0.08f)
+            .touch(I, 0.14f, 1.00f, 0.0f, 0.0f).touch(II, 0.12f, 0.96f, 0.0f, 0.0f)
+            .pan(I, -0.06f).pan(II, 0.06f).detune(0.0f).mix(0.18f)
+            .g(P_voiceDispersion, 0.03f).g(P_drift, 0.006f).g(P_analogNoise, 0.0f)
+            .contour(0.14f, -0.16f, 0.02f, 0.04f)
+            .cineFx(0, fx::ExtModel::hall, 0.20f, 0.44f, 0.48f, 0.34f, 0.14f)
+            .cineFx(1, fx::ExtModel::studioEq, 0.32f, 0.56f, 0.47f, 0.42f, 0.52f)
+            .cineFx(2, fx::ExtModel::busComp, 1.0f, 0.82f, 0.78f, 0.90f, 0.0f)
+            .handStaged());
     add("Midnight Drama Keys", { "keys-plucks-bells", "modern" },
         "Intimate felt cinema keys with warm acoustic body resonance, expressive velocity touch, and lush velvet hall.",
         ScoreProgram().wave(I, true, true, 0.28f).wave(II, false, true, 0.36f).feet(I, f8).feet(II, f8).hpf(I, 45.0f).hpf(II, 75.0f).lpf(I, 1268.55f, 0.10f).lpf(II, 1522.26f, 0.12f).feg(Both, 0.0f, 0.2502f, 0.004f, 1.2198f, 0.79f).eg(Both, 0.003f, 1.3679f, 0.1243f, 0.5909f).touch(Both, 0.42f, 0.34f, 0.24f, 0.14f).pan(I, -0.16f).pan(II, 0.16f).detune(5.9306f).mix(0.48f).volume(0.54f).body(Both, body::Model::piano, 0.7248f, 0.4454f, 1.25f).cineFx(0, fx::ExtModel::dimChorus, 0.1788f, 0.20f, 0.38f, 0.66f, 0.62f).cineFx(1, fx::ExtModel::hall, 0.2882f, 0.7042f, 0.72f, 0.4499f, 0.24f).cineFx(2, fx::ExtModel::studioEq, 0.62f, 0.56f, 0.52f, 0.52f, 0.60f).cineFx(3, fx::ExtModel::busComp, 0.36f, 0.28f, 0.56f, 0.28f, 0.28f));
