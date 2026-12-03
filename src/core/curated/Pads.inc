@@ -41,18 +41,23 @@ void buildPads(Builder& add)
               .level(I, 0.960f, 0.200f)
               .level(II, 0.880f, 0.130f));
     add("Choir Pad", "Pads", { "resonance", "dual-rank" },
-        "Two softly voiced open-vowel bodies retain their vocal resonances across the keyboard. The upper choir enters later and remains lighter; pressure adds effort and upper color without moving the vowel bands with the played pitch.",
+        "A breathing cathedral vocal choir blends a warm Oo foundation with a luminous Ah upper section across stationary vocal-tract formants. Subtle choral detune, slow aftertouch vibrato, and vast stone-hall ambience create lifelike choral bloom.",
         pad()
               .wave(I, false, true).wave(II, false, true).pw(I, 0.5f).pw(II, 0.5f)
-              .body(I, body::organ, 1.0f, 0.52f, 1.0f).bodyVariant(I, body::choirAh).bodySize(I, 1.02f)
-              .body(II, body::organ, 1.0f, 0.59f, 1.0f).bodyVariant(II, body::choirAh).bodySize(II, 0.95f)
-              .hpf(I, 55.0f).hpf(II, 90.0f).lpf(I, 7200.0f, 0.015f).lpf(II, 7800.0f, 0.015f)
-              .feg(I, 0.0f, 0.025f, 0.18f, 2.4f, 0.48f).feg(II, 0.0f, 0.03f, 0.31f, 1.7f, 0.56f)
-              .eg(I, 0.18f, 3.2f, 0.95f, 1.55f).eg(II, 0.31f, 2.7f, 0.73f, 1.70f)
-              .touch(I, 0.02f, 0.94f, 0.14f, 0.41f).touch(II, 0.025f, 0.80f, 0.18f, 0.46f)
-              .level(I, 0.96f, 0.18f).level(II, 1.0f, 0.12f).mix(0.30f)
-              .chorus(0.14f, 0.23f).detune(2.1f).res(0.015f).g(P_drift, 0.0f).g(P_voiceDispersion, 0.025f)
-              .g(P_analogNoise, 0.0f).g(P_modWheelVcf, 0.05f).contour(0.025f, -0.10f, -0.03f, 0.10f));
+              .body(I, body::organ, 1.0f, 0.48f, 1.0f).bodyVariant(I, body::choirOo).bodySize(I, 1.04f)
+              .body(II, body::organ, 1.0f, 0.56f, 1.0f).bodyVariant(II, body::choirAh).bodySize(II, 0.95f)
+              .hpf(I, 55.0f).hpf(II, 95.0f).lpf(I, 6400.0f, 0.015f).lpf(II, 7600.0f, 0.015f)
+              .feg(I, 0.0f, 0.025f, 0.34f, 2.4f, 0.58f).feg(II, 0.0f, 0.03f, 0.52f, 2.0f, 0.66f)
+              .eg(I, 0.36f, 3.2f, 0.95f, 1.65f).eg(II, 0.56f, 2.8f, 0.84f, 1.85f)
+              .touch(I, 0.02f, 0.82f, 0.16f, 0.36f).touch(II, 0.025f, 0.78f, 0.22f, 0.40f)
+              .level(I, 0.96f, 0.22f).level(II, 1.0f, 0.20f).mix(0.46f)
+              .pan(I, -0.22f).pan(II, 0.22f).detune(7.2f).res(0.015f)
+              .sub(subSine, 5.1f, 0.0f).subAt(0.024f, 0.06f).g(P_chorusOn, 0.0f)
+              .g(P_drift, 0.05f).g(P_voiceDispersion, 0.14f).g(P_analogNoise, 0.0f)
+              .g(P_modWheelVcf, 0.05f).contour(0.025f, -0.10f, -0.03f, 0.10f)
+              .cineFx(0, fx::ExtModel::dimChorus, 0.16f, 0.18f, 0.28f, 0.55f, 0.45f)
+              .cineFx(1, fx::ExtModel::hall, 0.36f, 0.76f, 0.86f, 0.50f, 0.30f)
+              .handStaged());
     add("Dark Choir", "Pads", { "resonance", "feet-layer" },
         "A covered oo vowel at 16 feet supports a lighter 8-foot choir. Vocal-body resonances stay in place as the notes change; unequal breath entrances and restrained upper effort preserve the dark ensemble color.",
         pad()

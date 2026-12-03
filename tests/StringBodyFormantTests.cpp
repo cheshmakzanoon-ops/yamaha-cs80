@@ -36,7 +36,10 @@ double response(int model, double frequency, double size)
     };
     if (model == clav) return .70 + .35 * peak(270, 220) + .18 * peak(1400, 900);
     if (model == harpsichord) return .72 + .30 * peak(300, 210) + .23 * peak(1700, 1000);
-    return .65 + .45 * peak(model == bass ? 130 : 210, 130) + .25 * peak(620, 370);
+    return .46 + .62 * peak(model == bass ? 72 : 108, model == bass ? 24 : 32)
+               + .70 * peak(model == bass ? 138 : 212, model == bass ? 48 : 62)
+               + .34 * peak(model == bass ? 360 : 540, model == bass ? 150 : 210)
+               + .42 * peak(model == bass ? 820 : 1280, model == bass ? 380 : 520);
 }
 double ratio(int model, int harmonic)
 {
