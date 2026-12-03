@@ -1,10 +1,20 @@
-// Realism & baked-in cinematic FX overhaul for existing musical factory presets.
+// Context-authentic acoustic & vintage staging for factory presets.
 // Included by FactoryPresets.cpp only.
 //
 // Preserves both Init presets (Init Patch, Init Circuit) completely clean and dry,
 // preserves pressure-required leads (Pressure Lead, Electric Leads 136) so they
 // remain aftertouch-driven, and preserves all 523 program names, categories, and
 // host indices 0..522.
+//
+// Design rule:
+// - Acoustic-named presets (strings, brass, winds, pianos, guitars, harps, koto,
+//   bells, mallets, pipe organs, choirs) NEVER receive artificial chorus, LFO
+//   filter wobble, shimmer, ping-pong delay, or brittle treble-boost EQ. They
+//   receive realistic early-reflection room/recital/hall/cathedral acoustics
+//   and transparent zero-warmth preamp headroom.
+// - Vintage CS-80 synth presets (analog brass swells, synth strings, pads,
+//   polysynths, leads, basses) receive authentic 1977 CS-80 voice dispersion,
+//   subtle drift, and tasteful vintage space/chorus without washout.
 
 namespace realism_enhancer
 {
@@ -86,6 +96,28 @@ inline void addExtIfFree(ParamValues& p, fx::ExtModel model, float mix,
         setExtSlot(p, s, model, mix, a, b, c, d, sync);
 }
 
+inline bool isAcousticBodyPreset(const ParamValues& p, const std::string& cat, const std::string& name) noexcept
+{
+    const bool hasAcousticBody = (p[P_body1Model] > 0.5f && p[P_body1Mix] >= 0.45f)
+                              || (p[P_body2Model] > 0.5f && p[P_body2Mix] >= 0.45f);
+    if (hasAcousticBody) return true;
+    if (cat == "Winds" || cat == "Plucked" || cat == "Organ") return true;
+    if (cat == "Keys" && !containsCI(name, "synth")) return true;
+    if (cat == "Bells" && !containsCI(name, "ring") && !containsCI(name, "synth")
+        && !containsCI(name, "cyber") && !containsCI(name, "glass")) return true;
+    if (containsCI(name, "solo") || containsCI(name, "chamber") || containsCI(name, "pizzicato")
+        || containsCI(name, "spiccato") || containsCI(name, "cello") || containsCI(name, "violin")
+        || containsCI(name, "horn") || containsCI(name, "trumpet") || containsCI(name, "trombone")
+        || containsCI(name, "tuba") || containsCI(name, "piano") || containsCI(name, "harpsichord")
+        || containsCI(name, "clav") || containsCI(name, "guitar") || containsCI(name, "harp")
+        || containsCI(name, "koto") || containsCI(name, "banjo") || containsCI(name, "mandolin")
+        || containsCI(name, "marimba") || containsCI(name, "xylophone") || containsCI(name, "vibraphone")
+        || containsCI(name, "glockenspiel") || containsCI(name, "tubular") || containsCI(name, "choir")
+        || containsCI(name, "upright"))
+        return true;
+    return false;
+}
+
 inline void enhanceMusicalPreset(FactoryPreset& preset)
 {
     if (preset.category == "Init")
@@ -107,10 +139,24 @@ inline void enhanceMusicalPreset(FactoryPreset& preset)
                        || containsCI(name, "ice") || containsCI(name, "shimmer") || containsCI(name, "star")
                        || containsCI(name, "sparkle") || containsCI(name, "silver") || containsCI(name, "angel");
     const bool isIntimate = containsCI(name, "solo") || containsCI(name, "chamber") || containsCI(name, "intimate")
-                         || containsCI(name, "dry") || containsCI(name, "close") || containsCI(name, "acoustic");
-    const bool isVast = containsCI(name, "cathedral") || containsCI(name, "epic") || containsCI(name, "vast")
-                     || containsCI(name, "distant") || containsCI(name, "cosmic") || containsCI(name, "space")
-                     || containsCI(name, "dream") || containsCI(name, "ocean") || containsCI(name, "horizon");
+                         || containsCI(name, "dry") || containsCI(name, "close") || containsCI(name, "acoustic")
+                         || containsCI(name, "pizzicato") || containsCI(name, "spiccato")
+                         || containsCI(name, "marimba") || containsCI(name, "xylophone")
+                         || containsCI(name, "clav") || containsCI(name, "harpsichord")
+                         || containsCI(name, "banjo") || containsCI(name, "koto") || containsCI(name, "guitar");
+    const bool isVast = containsCI(name, "cathedral") || containsCI(name, "church") || containsCI(name, "epic")
+                     || containsCI(name, "vast") || containsCI(name, "distant") || containsCI(name, "cosmic")
+                     || containsCI(name, "space") || containsCI(name, "dream") || containsCI(name, "ocean")
+                     || containsCI(name, "horizon") || containsCI(name, "tubular") || containsCI(name, "temple")
+                     || containsCI(name, "gong") || containsCI(name, "choir");
+    const bool isAcoustic = isAcousticBodyPreset(p, cat, name);
+
+    auto applyTransparentPreamp = [&](float driveA) {
+        // Zero-warmth BusCompressor acts as a 100% linear transparent preamp below
+        // threshold (preserving single-note linear rank reconstruction) while
+        // giving quiet physical-model bodies confident, balanced studio headroom.
+        addExtIfFree(p, fx::ExtModel::busComp, 1.0f, driveA, 0.78f, 0.85f, 0.0f);
+    };
 
     auto applyQuietGlue = [&]() {
         static const char* const kQuietGlueNames[] = {
@@ -145,14 +191,14 @@ inline void enhanceMusicalPreset(FactoryPreset& preset)
         p[kTypeP[compSlot]] = 0.0f;
         p[kModP[compSlot]] = 0.0f;
         p[kExtP[compSlot]] = (float) (int) fx::ExtModel::busComp;
-        p[kMixP[compSlot]] = 0.85f;
-        p[kAP[compSlot]] = 0.66f;
-        p[kBP[compSlot]] = 0.46f;
-        p[kCP[compSlot]] = 0.60f;
-        p[kDP[compSlot]] = 0.24f;
+        p[kMixP[compSlot]] = 1.0f;
+        p[kAP[compSlot]] = 0.72f;
+        p[kBP[compSlot]] = 0.78f;
+        p[kCP[compSlot]] = 0.85f;
+        p[kDP[compSlot]] = 0.0f;
     };
 
-    // Skip presets that already have hand-crafted modern FX/LFOs or percussive clockwork SFX.
+    // Skip presets that already have hand-crafted FX or percussive clockwork SFX.
     const bool isModern = std::find(preset.tags.begin(), preset.tags.end(), "modern") != preset.tags.end();
     if (slotIsUsed(p, 0) || isModern || name == "Clockwork")
     {
@@ -160,173 +206,177 @@ inline void enhanceMusicalPreset(FactoryPreset& preset)
         return;
     }
 
-    // 1. Organic analog life: remove static/robotic uniformity across voice cards.
-    if (cat != "Organ")
+    // 1. Analog life ONLY on vintage/synth presets — never destabilize acoustic tuning.
+    if (!isAcoustic && cat != "Organ")
     {
-        const float minDisp = (cat == "Bass") ? 0.16f : (cat == "Pads" || cat == "Strings") ? 0.30f : 0.22f;
-        const float minDrift = (cat == "Bass") ? 0.12f : (cat == "Pads" || cat == "Strings" || cat == "Brass") ? 0.22f : 0.16f;
-        p[P_voiceDispersion] = std::max(p[P_voiceDispersion], minDisp + 0.08f * v1);
-        p[P_drift] = std::max(p[P_drift], minDrift + 0.06f * v2);
-    }
-
-    // Gentle living filter motion on sustained pads/strings when LFO 1 is unused.
-    if ((cat == "Pads" || cat == "Strings") && p[P_lfo1Depth] < 0.005f)
-    {
-        p[P_lfo1Rate] = 0.16f + 0.20f * v1;
-        p[P_lfo1Depth] = 0.032f + 0.024f * v2;
-        p[P_lfo1Dest] = 2.0f; // toFilter
+        const float minDisp = (cat == "Bass") ? 0.14f : (cat == "Pads" || cat == "Strings") ? 0.24f : 0.18f;
+        const float minDrift = (cat == "Bass") ? 0.08f : (cat == "Pads" || cat == "Strings" || cat == "Brass") ? 0.14f : 0.10f;
+        p[P_voiceDispersion] = std::max(p[P_voiceDispersion], minDisp + 0.06f * v1);
+        p[P_drift] = std::max(p[P_drift], minDrift + 0.04f * v2);
     }
 
     // Pressure-required leads need fast silence when pressure is released.
     if (isPressureRequired)
     {
-        addExtIfFree(p, fx::ExtModel::studioEq, 0.55f, 0.54f, 0.56f, 0.58f, 0.52f);
-        addExtIfFree(p, fx::ExtModel::busComp, 0.30f, 0.24f, 0.45f, 0.28f, 0.25f);
+        addExtIfFree(p, fx::ExtModel::studioEq, 0.45f, 0.52f, 0.54f, 0.54f, 0.50f);
+        applyTransparentPreamp(0.45f);
         return;
     }
 
-    // 2. Bake lush, tasteful, mono-compatible multi-slot Cinematic FX per family.
     const bool hasHwChorus = p[P_chorusOn] >= 0.5f;
-    const float dampBias = isDark ? -0.14f : (isBright ? +0.14f : 0.0f);
-    const float sizeBias = isVast ? +0.16f : (isIntimate ? -0.16f : 0.0f);
+    const float dampBias = isDark ? -0.10f : (isBright ? +0.10f : 0.0f);
+    const float sizeBias = isVast ? +0.16f : (isIntimate ? -0.14f : 0.0f);
     const float wetBias = isVast ? +0.06f : (isIntimate ? -0.05f : 0.0f);
 
     if (cat == "Brass")
     {
-        if (!hasHwChorus)
-            addExtIfFree(p, fx::ExtModel::dimChorus, 0.10f + 0.04f * v1,
-                         0.24f + 0.10f * v2, 0.26f + 0.08f * v3, 0.32f, 0.30f);
-        const float brassHallMix = hasHwChorus ? (0.06f + 0.02f * v2) : (0.18f + 0.05f * v2 + wetBias);
-        addExtIfFree(p, fx::ExtModel::hall, brassHallMix,
-                     0.42f + 0.14f * v1 + sizeBias, 0.56f + sizeBias,
-                     0.56f + dampBias, 0.22f + 0.08f * v3);
-        addExtIfFree(p, fx::ExtModel::studioEq, 0.60f,
-                     0.54f, 0.54f + 0.03f * v1, isDark ? 0.50f : 0.58f, 0.50f);
-        addExtIfFree(p, fx::ExtModel::busComp, 0.36f, 0.26f, 0.55f, 0.28f, 0.28f);
+        if (!isAcoustic && !hasHwChorus)
+            addExtIfFree(p, fx::ExtModel::dimChorus, 0.10f + 0.03f * v1,
+                         0.22f + 0.08f * v2, 0.24f + 0.06f * v3, 0.30f, 0.28f);
+        const float hallMix = isIntimate ? 0.12f : (hasHwChorus ? 0.08f : (0.18f + 0.04f * v2 + wetBias));
+        addExtIfFree(p, fx::ExtModel::hall, hallMix,
+                     0.42f + 0.10f * v1 + sizeBias, 0.54f + sizeBias,
+                     0.52f + dampBias, 0.18f + 0.06f * v3);
+        if (isAcoustic)
+            applyTransparentPreamp(0.66f);
+        else
+            addExtIfFree(p, fx::ExtModel::busComp, 0.40f, 0.28f, 0.55f, 0.30f, 0.18f);
     }
     else if (cat == "Strings")
     {
-        if (!hasHwChorus)
-            addExtIfFree(p, fx::ExtModel::dimChorus, 0.16f + 0.06f * v1,
-                         0.22f + 0.10f * v2, 0.34f + 0.10f * v3, 0.42f, 0.40f);
-        addExtIfFree(p, fx::ExtModel::hall, 0.24f + 0.08f * v2 + wetBias,
-                     0.52f + 0.16f * v1 + sizeBias, 0.66f + sizeBias,
-                     0.60f + dampBias, 0.26f + 0.10f * v3);
-        addExtIfFree(p, fx::ExtModel::studioEq, 0.58f,
-                     0.54f, 0.52f, isDark ? 0.50f : 0.60f, 0.52f);
+        if (!isAcoustic && !hasHwChorus)
+            addExtIfFree(p, fx::ExtModel::dimChorus, 0.14f + 0.05f * v1,
+                         0.20f + 0.08f * v2, 0.30f + 0.08f * v3, 0.38f, 0.36f);
+        const float hallMix = isIntimate ? 0.12f : (0.20f + 0.06f * v2 + wetBias);
+        addExtIfFree(p, fx::ExtModel::hall, hallMix,
+                     0.44f + 0.12f * v1 + sizeBias, 0.58f + sizeBias,
+                     0.54f + dampBias, 0.20f + 0.06f * v3);
+        if (isAcoustic)
+            applyTransparentPreamp(0.68f);
     }
     else if (cat == "Pads")
     {
-        if (!hasHwChorus)
-            addExtIfFree(p, fx::ExtModel::dimChorus, 0.14f + 0.05f * v1,
-                         0.18f + 0.10f * v2, 0.28f + 0.10f * v3, 0.34f, 0.36f);
-        if (isBright || isVast)
+        const bool isVocal = containsCI(name, "choir") || containsCI(name, "voice") || containsCI(name, "vox");
+        if (!hasHwChorus && (!isVocal || containsCI(name, "pad")))
+            addExtIfFree(p, fx::ExtModel::dimChorus, 0.12f + 0.04f * v1,
+                         0.18f + 0.08f * v2, 0.26f + 0.08f * v3, 0.34f, 0.34f);
+        if (!isVocal && (isBright || containsCI(name, "shimmer") || containsCI(name, "angel") || containsCI(name, "cosmic")))
         {
-            addExtIfFree(p, fx::ExtModel::shimmer, 0.22f + 0.06f * v2 + wetBias,
-                         0.58f + 0.14f * v1, 0.32f + 0.12f * v3, 0.62f + dampBias, 0.30f);
+            addExtIfFree(p, fx::ExtModel::shimmer, 0.20f + 0.06f * v2 + wetBias,
+                         0.56f + 0.12f * v1, 0.30f + 0.10f * v3, 0.58f + dampBias, 0.28f);
         }
         else
         {
             addExtIfFree(p, fx::ExtModel::hall, 0.22f + 0.06f * v2 + wetBias,
-                         0.56f + 0.16f * v1 + sizeBias, 0.68f + sizeBias,
-                         0.56f + dampBias, 0.28f + 0.10f * v3);
+                         0.54f + 0.14f * v1 + sizeBias, 0.66f + sizeBias,
+                         0.54f + dampBias, 0.24f + 0.08f * v3);
         }
-        addExtIfFree(p, fx::ExtModel::studioEq, 0.55f,
-                     0.54f, 0.50f, 0.58f + dampBias * 0.4f, 0.50f);
+        if (isVocal)
+            applyTransparentPreamp(0.58f);
+        else
+            addExtIfFree(p, fx::ExtModel::studioEq, 0.65f, 0.52f, 0.50f, 0.52f, 0.30f);
     }
     else if (cat == "Polysynth")
     {
         if (!hasHwChorus)
-            addExtIfFree(p, fx::ExtModel::dimChorus, 0.12f + 0.05f * v1,
-                         0.26f + 0.12f * v2, 0.28f + 0.08f * v3, 0.32f, 0.32f);
-        addExtIfFree(p, fx::ExtModel::pingPong, 0.12f + 0.05f * v2,
-                     0.44f, 0.34f, 0.58f + dampBias, 0.50f, true);
-        addExtIfFree(p, fx::ExtModel::hall, 0.16f + 0.06f * v3 + wetBias,
-                     0.42f + 0.14f * v1 + sizeBias, 0.54f + sizeBias, 0.58f + dampBias, 0.18f);
-        addExtIfFree(p, fx::ExtModel::busComp, 0.34f, 0.28f, 0.48f, 0.28f, 0.24f);
+            addExtIfFree(p, fx::ExtModel::dimChorus, 0.12f + 0.04f * v1,
+                         0.24f + 0.10f * v2, 0.26f + 0.08f * v3, 0.32f, 0.30f);
+        if (containsCI(name, "echo") || containsCI(name, "space") || containsCI(name, "wave") || containsCI(name, "dream"))
+            addExtIfFree(p, fx::ExtModel::pingPong, 0.12f + 0.04f * v2, 0.44f, 0.32f, 0.56f + dampBias, 0.50f, true);
+        addExtIfFree(p, fx::ExtModel::hall, 0.16f + 0.05f * v3 + wetBias,
+                     0.40f + 0.12f * v1 + sizeBias, 0.52f + sizeBias, 0.56f + dampBias, 0.18f);
+        addExtIfFree(p, fx::ExtModel::studioEq, 0.65f, 0.52f, 0.50f, 0.52f, 0.30f);
     }
     else if (cat == "Keys")
     {
-        const bool isEp = containsCI(name, "electric") || containsCI(name, "tine")
-                       || containsCI(name, "reed") || containsCI(name, "rhodes") || containsCI(name, "stage");
-        if (isEp && !hasHwChorus)
-        {
-            addExtIfFree(p, fx::ExtModel::dimChorus, 0.10f + 0.05f * v1,
-                         0.24f + 0.10f * v2, 0.28f, 0.38f, 0.0f);
-        }
-        addExtIfFree(p, fx::ExtModel::hall, 0.16f + 0.06f * v2 + wetBias,
-                     0.34f + 0.14f * v1 + sizeBias, 0.48f + sizeBias, 0.64f + dampBias, 0.16f);
-        addExtIfFree(p, fx::ExtModel::studioEq, 0.78f,
-                     0.44f, 0.80f, 0.74f + dampBias * 0.2f, 0.52f);
-        addExtIfFree(p, fx::ExtModel::busComp, 0.30f, 0.22f, 0.58f, 0.22f, 0.16f);
+        // Clean studio room with early reflections — NO harsh treble-boost EQ, NO fake chorus!
+        const float roomMix = isIntimate ? 0.10f : (0.14f + 0.04f * v2 + wetBias);
+        addExtIfFree(p, fx::ExtModel::hall, roomMix,
+                     0.30f + 0.10f * v1 + sizeBias, 0.42f + sizeBias, 0.54f + dampBias, 0.12f);
+        applyTransparentPreamp(0.68f);
     }
     else if (cat == "Organ")
     {
-        addExtIfFree(p, fx::ExtModel::dimChorus, 0.16f + 0.06f * v1,
-                     0.36f + 0.16f * v2, 0.32f, 0.44f, 0.40f);
-        addExtIfFree(p, fx::ExtModel::hall, 0.20f + 0.08f * v2 + wetBias,
-                     0.46f + 0.16f * v1 + sizeBias, 0.60f + sizeBias, 0.56f + dampBias, 0.20f);
-        addExtIfFree(p, fx::ExtModel::studioEq, 0.55f, 0.54f, 0.54f, 0.54f, 0.52f);
+        const bool isRotary = containsCI(name, "jazz") || containsCI(name, "rock") || containsCI(name, "drawbar")
+                           || containsCI(name, "rotary") || containsCI(name, "theatre") || containsCI(name, "gospel");
+        if (isRotary && !hasHwChorus)
+            addExtIfFree(p, fx::ExtModel::dimChorus, 0.14f + 0.04f * v1, 0.34f + 0.12f * v2, 0.30f, 0.42f, 0.36f);
+        const float organMix = isVast ? 0.28f : 0.18f + 0.05f * v2;
+        addExtIfFree(p, fx::ExtModel::hall, organMix,
+                     (isVast ? 0.72f : 0.46f) + 0.08f * v1, isVast ? 0.82f : 0.58f,
+                     0.54f + dampBias, isVast ? 0.26f : 0.18f);
     }
     else if (cat == "Winds")
     {
-        addExtIfFree(p, fx::ExtModel::hall, 0.22f + 0.08f * v1 + wetBias,
-                     0.40f + 0.14f * v2 + sizeBias, 0.56f + sizeBias, 0.60f + dampBias, 0.20f);
-        addExtIfFree(p, fx::ExtModel::studioEq, 0.58f,
-                     0.52f, 0.55f, 0.58f + dampBias * 0.3f, 0.52f);
+        // Natural recital/concert hall + transparent linear preamp (zero chorus, zero EQ hiss).
+        addExtIfFree(p, fx::ExtModel::hall, 0.15f + 0.04f * v1 + wetBias,
+                     0.38f + 0.08f * v2 + sizeBias, 0.48f + sizeBias, 0.54f + dampBias, 0.15f);
+        applyTransparentPreamp(0.70f);
     }
     else if (cat == "Plucked")
     {
-        if (containsCI(name, "harp") || containsCI(name, "koto") || containsCI(name, "kalimba"))
-        {
-            addExtIfFree(p, fx::ExtModel::pingPong, 0.14f + 0.06f * v1,
-                         0.44f, 0.34f, 0.62f, 0.62f, true);
-        }
-        addExtIfFree(p, fx::ExtModel::hall, 0.20f + 0.08f * v2 + wetBias,
-                     0.38f + 0.14f * v1 + sizeBias, 0.54f + sizeBias, 0.62f + dampBias, 0.18f);
-        addExtIfFree(p, fx::ExtModel::studioEq, 0.58f,
-                     0.53f, 0.56f, 0.60f, 0.52f);
+        // Pure natural wooden room or concert hall — NEVER ping-pong delay on acoustic Harp/Koto/Guitar/Kalimba!
+        const bool isDryPluck = containsCI(name, "banjo") || containsCI(name, "mandolin")
+                             || containsCI(name, "koto") || containsCI(name, "kalimba")
+                             || containsCI(name, "funk") || containsCI(name, "clav");
+        const float pluckMix = isDryPluck ? 0.11f : (0.16f + 0.05f * v2 + wetBias);
+        addExtIfFree(p, fx::ExtModel::hall, pluckMix,
+                     (isDryPluck ? 0.26f : 0.40f) + 0.08f * v1 + sizeBias,
+                     (isDryPluck ? 0.38f : 0.52f) + sizeBias, 0.56f + dampBias, 0.14f);
+        applyTransparentPreamp(0.64f);
     }
     else if (cat == "Bass")
     {
-        addExtIfFree(p, fx::ExtModel::studioEq, 0.68f,
-                     0.58f + 0.04f * v1, 0.54f, 0.50f, 0.48f);
-        addExtIfFree(p, fx::ExtModel::busComp, 0.48f, 0.34f, 0.42f, 0.36f, 0.32f);
-        if (!containsCI(name, "sub"))
+        if (isAcoustic)
         {
-            addExtIfFree(p, fx::ExtModel::hall, 0.06f + 0.04f * v2,
-                         0.20f, 0.34f, 0.44f, 0.10f);
+            addExtIfFree(p, fx::ExtModel::hall, 0.08f, 0.22f, 0.34f, 0.46f, 0.08f);
+            applyTransparentPreamp(0.60f);
+        }
+        else
+        {
+            addExtIfFree(p, fx::ExtModel::studioEq, 0.50f, 0.56f + 0.03f * v1, 0.52f, 0.50f, 0.46f);
+            addExtIfFree(p, fx::ExtModel::busComp, 0.46f, 0.32f, 0.42f, 0.34f, 0.24f);
         }
     }
     else if (cat == "Leads")
     {
-        addExtIfFree(p, fx::ExtModel::pingPong, 0.16f + 0.06f * v1,
-                     0.44f, 0.38f, 0.56f + dampBias, 0.64f, true);
-        addExtIfFree(p, fx::ExtModel::hall, 0.20f + 0.06f * v2 + wetBias,
-                     0.42f + 0.14f * v3 + sizeBias, 0.56f + sizeBias, 0.60f + dampBias, 0.20f);
-        addExtIfFree(p, fx::ExtModel::busComp, 0.34f, 0.26f, 0.45f, 0.28f, 0.28f);
+        if (!isAcoustic)
+            addExtIfFree(p, fx::ExtModel::pingPong, 0.14f + 0.05f * v1, 0.44f, 0.36f, 0.56f + dampBias, 0.60f, true);
+        addExtIfFree(p, fx::ExtModel::hall, 0.18f + 0.05f * v2 + wetBias,
+                     0.42f + 0.12f * v3 + sizeBias, 0.54f + sizeBias, 0.56f + dampBias, 0.18f);
+        addExtIfFree(p, fx::ExtModel::busComp, 0.36f, 0.26f, 0.45f, 0.28f, isAcoustic ? 0.0f : 0.20f);
     }
     else if (cat == "Bells")
     {
-        addExtIfFree(p, fx::ExtModel::shimmer, 0.24f + 0.08f * v1 + wetBias,
-                     0.54f + 0.14f * v2, 0.30f + 0.12f * v3, 0.68f + dampBias, 0.24f);
-        addExtIfFree(p, fx::ExtModel::pingPong, 0.14f + 0.06f * v2,
-                     0.56f, 0.40f, 0.66f, 0.68f, true);
-        addExtIfFree(p, fx::ExtModel::studioEq, 0.55f, 0.50f, 0.54f, 0.62f, 0.54f);
+        if (isAcoustic)
+        {
+            // Acoustic mallets/bells get natural studio room or cathedral hall — NEVER shimmer or ping-pong!
+            const float bMix = isVast ? 0.24f : (isIntimate ? 0.10f : 0.16f);
+            const float bDec = isVast ? 0.66f : (isIntimate ? 0.26f : 0.44f);
+            const float bSize = isVast ? 0.76f : (isIntimate ? 0.36f : 0.54f);
+            addExtIfFree(p, fx::ExtModel::hall, bMix, bDec, bSize, 0.56f + dampBias, isVast ? 0.20f : 0.10f);
+            applyTransparentPreamp(0.72f);
+        }
+        else
+        {
+            addExtIfFree(p, fx::ExtModel::shimmer, 0.20f + 0.06f * v1 + wetBias,
+                         0.52f + 0.12f * v2, 0.26f + 0.10f * v3, 0.64f + dampBias, 0.22f);
+            addExtIfFree(p, fx::ExtModel::pingPong, 0.12f + 0.04f * v2,
+                         0.56f, 0.36f, 0.64f, 0.64f, true);
+        }
     }
     else if (cat == "Sequences")
     {
-        addExtIfFree(p, fx::ExtModel::pingPong, 0.18f + 0.06f * v1,
-                     0.33f, 0.42f, 0.60f + dampBias, 0.68f, true);
-        addExtIfFree(p, fx::ExtModel::hall, 0.16f + 0.06f * v2,
-                     0.34f, 0.48f, 0.58f, 0.16f);
-        addExtIfFree(p, fx::ExtModel::busComp, 0.40f, 0.32f, 0.38f, 0.32f, 0.28f);
+        addExtIfFree(p, fx::ExtModel::pingPong, 0.16f + 0.05f * v1,
+                     0.33f, 0.40f, 0.58f + dampBias, 0.64f, true);
+        addExtIfFree(p, fx::ExtModel::hall, 0.14f + 0.05f * v2,
+                     0.34f, 0.46f, 0.56f, 0.14f);
+        addExtIfFree(p, fx::ExtModel::busComp, 0.40f, 0.32f, 0.38f, 0.32f, 0.22f);
     }
     else // FX fallback
     {
         addExtIfFree(p, fx::ExtModel::hall, 0.22f + 0.08f * v1 + wetBias,
                      0.50f + 0.14f * v2 + sizeBias, 0.62f + sizeBias, 0.58f + dampBias, 0.24f);
-        addExtIfFree(p, fx::ExtModel::studioEq, 0.55f, 0.54f, 0.52f, 0.58f, 0.54f);
     }
 
     applyQuietGlue();

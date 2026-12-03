@@ -116,6 +116,9 @@ public:
         onsetMissing = 1.0;
         hitEnvelope = 0.0;
         airAmount = hitAmount = 0.0;
+        transientReal = transientImag = 0.0;
+        transientCos = 1.0; transientSin = 0.0;
+        transientGain = 0.0;
         pickupMotion = 0.0;
         damperStrength = damperSmoothing = 0.0;
         damperSeconds = -1.0;
@@ -330,13 +333,26 @@ public:
         }
         hitEnvelope *= hitCoefficient;
         if (hitEnvelope < 1.0e-20) hitEnvelope = 0.0;
+        double mechTransient = 0.0;
+        if (transientGain > 0.0)
+        {
+            const double nextTr = transientReal * transientCos - transientImag * transientSin;
+            transientImag = transientImag * transientCos + transientReal * transientSin;
+            transientReal = nextTr;
+            if (transientReal * transientReal + transientImag * transientImag < 1.0e-24)
+            {
+                transientReal = transientImag = 0.0;
+                transientGain = 0.0;
+            }
+            mechTransient = transientImag * transientGain;
+        }
         if (model == piano)
         {
             const auto contact = pianoHammer.tick();
             return static_cast<float>(output * contact.onset + contact.board);
         }
         onsetMissing *= onsetCoefficient;
-        return static_cast<float>(output * (1.0 - onsetMissing));
+        return static_cast<float>(output * (1.0 - onsetMissing) + mechTransient);
     }
 
 private:
@@ -387,6 +403,8 @@ private:
     double airLowCoefficient = 0.3, airHighCoefficient = 0.04, flutterCoefficient = 0.001;
     double airNoiseGain = 1.0, flutterDepth = 0.012;
     double airAmount = 0.0, hitAmount = 0.0;
+    double transientReal = 0.0, transientImag = 0.0;
+    double transientCos = 1.0, transientSin = 0.0, transientGain = 0.0;
     std::uint32_t state = 0x7a4f39b1u;
     std::uint32_t motionState = 0x613c47a9u;
     int model = off, variant = standard, material = defaultMaterial;
@@ -525,14 +543,40 @@ private:
             case nylon: hitAmount = 0.008 + 0.007 * strike; break;
             case steel: hitAmount = 0.013 + 0.012 * strike; break;
             case bass: hitAmount = 0.012 + 0.008 * strike; break;
-            case bowed: airAmount = 0.0036 + 0.0018 * strike; hitAmount = 0.011 + 0.013 * strike; break;
+            case bowed: airAmount = 0.0042 + 0.0022 * strike; hitAmount = 0.013 + 0.015 * strike; break;
             case flute: airAmount = 0.0033 + 0.0012 * strike; hitAmount = 0.003 + 0.005 * strike; break;
             case clarinet: airAmount = 0.0022 + 0.0010 * strike; hitAmount = 0.004 + 0.005 * strike; break;
             case oboe: case bassoon: airAmount = 0.0024 + 0.0010 * strike; hitAmount = 0.0045 + 0.005 * strike; break;
-            case brass: airAmount = 0.0018 + 0.0009 * strike; hitAmount = 0.007 + 0.011 * strike; break;
+            case brass: airAmount = 0.0020 + 0.0010 * strike; hitAmount = 0.008 + 0.013 * strike; break;
             case organ: break;
             case marimba: hitAmount = 0.010 + 0.008 * strike; break;
             default: hitAmount = 0.004 + 0.006 * strike; break;
+        }
+        // Tuned mechanical body/lip/reed/mallet transient resonator (bounded <= 0.016,
+        // sample-rate invariant, never touches flute/steel/marimba noise or 30s organ sustain).
+        double trHz = 0.0, trDecaySec = 0.015, trAmp = 0.0;
+        if (keyHz < 0.35 * outputRate)
+        {
+            if (material == tubular) { trHz = 1950.0; trDecaySec = 0.014; trAmp = 0.006 + 0.009 * strike; }
+            else if (material == koto) { trHz = 2350.0; trDecaySec = 0.009; trAmp = 0.006 + 0.008 * strike; }
+            else if (material == harp) { trHz = 165.0; trDecaySec = 0.022; trAmp = 0.005 + 0.006 * strike; }
+            else if (model == bowed) { trHz = 390.0 / bodySize; trDecaySec = 0.036; trAmp = 0.005 + 0.008 * strike; }
+            else if (model == brass) { trHz = 1180.0 / bodySize; trDecaySec = 0.022; trAmp = 0.006 + 0.009 * strike; }
+            else if (model == clarinet) { trHz = 980.0 / bodySize; trDecaySec = 0.018; trAmp = 0.004 + 0.006 * strike; }
+            else if (model == oboe) { trHz = 1520.0 / bodySize; trDecaySec = 0.018; trAmp = 0.005 + 0.007 * strike; }
+            else if (model == bassoon) { trHz = 540.0 / bodySize; trDecaySec = 0.022; trAmp = 0.005 + 0.007 * strike; }
+            else if (model == nylon) { trHz = 195.0 / bodySize; trDecaySec = 0.016; trAmp = 0.006 + 0.008 * strike; }
+            else if (model == harpsichord) { trHz = 1750.0 / bodySize; trDecaySec = 0.009; trAmp = 0.010; }
+        }
+        if (trAmp > 0.0 && trHz > 20.0 && trHz < 0.42 * outputRate)
+        {
+            const double angle = twoPi * trHz / sampleRate;
+            const double decay = std::exp(-1.0 / (sampleRate * trDecaySec));
+            transientCos = decay * std::cos(angle);
+            transientSin = decay * std::sin(angle);
+            transientReal = 1.0;
+            transientImag = 0.0;
+            transientGain = trAmp;
         }
     }
 
@@ -961,8 +1005,15 @@ private:
             const double dark = coverage * stringWeight(harmonic, 0.0, strike, playedContact);
             const double bright = coverage * stringWeight(harmonic, 1.0, strike, playedContact);
             if (dark == 0.0 && bright == 0.0) continue;
+            const double jitter = (model == organ && !vocal()) || model == harpsichord
+                ? 0.0 : 0.075 * randomBipolar();
+            const bool dispersePhases = model == bowed || model == brass
+                || model == clarinet || model == oboe || model == bassoon
+                || model == nylon || model == harpsichord || vocal();
             const double phase = model == organ && !vocal() ? 0.11 * harmonic
-                               : model == harpsichord ? 0.0 : 0.075 * randomBipolar();
+                               : dispersePhases && harmonic > 1
+                                   ? std::fmod(h * h * 0.41 + h * 1.17, twoPi) + jitter
+                                   : jitter;
             double loss = stringLoss(harmonic);
             double partialAttack = 0.0;
             if (!sustained)

@@ -199,6 +199,8 @@ public:
         sr = fs;
         preDelayL.prepare(0.10f, (float) fs);
         preDelayR.prepare(0.10f, (float) fs);
+        erLineL.prepare(0.08f, (float) fs);
+        erLineR.prepare(0.08f, (float) fs);
         diffL[0].prepare(0.025, 0.0047, fs, 0.58f);
         diffL[1].prepare(0.025, 0.0113, fs, 0.54f);
         diffR[0].prepare(0.025, 0.0053, fs, 0.58f);
@@ -206,7 +208,8 @@ public:
         for (int i = 0; i < kLines; ++i)
             tank[i].prepare(0.16f, (float) fs);
         inHpfL = inHpfR = Eq::highPass(fs, 85.0, 0.7071);
-        airShelfL = airShelfR = Eq::highShelf(fs, 5500.0, 1.5);
+        airShelfL = airShelfR = Eq::highShelf(fs, 5500.0, 1.0);
+        erLpL = erLpR = Eq::lowPass(fs, 4600.0, 0.7071);
         osc.setRate(0.41, fs);
         lastA = lastB = lastC = lastD = -1.0f;
         reset();
@@ -216,12 +219,16 @@ public:
     {
         preDelayL.reset();
         preDelayR.reset();
+        erLineL.reset();
+        erLineR.reset();
         for (int i = 0; i < 2; ++i) { diffL[i].reset(); diffR[i].reset(); }
         for (int i = 0; i < kLines; ++i) { tank[i].reset(); dampState[i] = 0.0f; }
         inHpfL.reset();
         inHpfR.reset();
         airShelfL.reset();
         airShelfR.reset();
+        erLpL.reset();
+        erLpR.reset();
         osc.reset();
         lastA = lastB = lastC = lastD = -1.0f;
     }
@@ -241,6 +248,18 @@ public:
             dampAlpha = std::clamp(1.0f - std::exp(-6.2831853f * dampHz / (float) sr), 0.01f, 0.99f);
             preSamples = (0.001f + 0.079f * cd) * (float) sr;
             modDepthSamples = (float) ((0.00035 + 0.00065 * (double) cd) * sr);
+            // Scale 6 stereo early reflection taps with room size (6.8..31 ms),
+            // tightly paired L/R for zero Haas tilt and clean mono compatibility.
+            constexpr float kErBaseL[3] = { 0.0068f, 0.0149f, 0.0247f };
+            constexpr float kErBaseR[3] = { 0.0073f, 0.0155f, 0.0254f };
+            const float erScale = std::clamp(0.55f + 0.72f * cb, 0.55f, 1.25f);
+            for (int t = 0; t < 3; ++t)
+            {
+                erSamplesL[t] = std::clamp(kErBaseL[t] * erScale, 0.002f, 0.075f) * (float) sr;
+                erSamplesR[t] = std::clamp(kErBaseR[t] * erScale, 0.002f, 0.075f) * (float) sr;
+            }
+            // Smaller rooms emphasize intimate early reflections; huge halls favor tail.
+            erLevel = 0.16f - 0.05f * cb;
             for (int i = 0; i < kLines; ++i)
             {
                 const double sec = std::clamp(kBaseSec[i] * (double) size, 0.004, 0.152);
@@ -255,6 +274,23 @@ public:
 
         const float inL = inHpfL.process(l);
         const float inR = inHpfR.process(r);
+
+        // Mono-compatible stereo early reflection cluster for 3D wooden-room physicality.
+        erLineL.write(inL);
+        erLineR.write(inR);
+        const float erRawL = 0.44f * erLineL.read(erSamplesL[0])
+                           + 0.24f * erLineR.read(erSamplesR[0])
+                           + 0.20f * erLineL.read(erSamplesL[1])
+                           + 0.12f * erLineR.read(erSamplesR[1])
+                           + 0.10f * erLineL.read(erSamplesL[2]);
+        const float erRawR = 0.44f * erLineR.read(erSamplesR[0])
+                           + 0.24f * erLineL.read(erSamplesL[0])
+                           + 0.20f * erLineR.read(erSamplesR[1])
+                           + 0.12f * erLineL.read(erSamplesL[1])
+                           + 0.10f * erLineR.read(erSamplesR[2]);
+        const float erL = erLpL.process(erRawL) * erLevel;
+        const float erR = erLpR.process(erRawR) * erLevel;
+
         preDelayL.write(inL);
         preDelayR.write(inR);
         float dL = preDelayL.read(preSamples);
@@ -288,8 +324,8 @@ public:
         tank[6].write(flushDenormal((b2 - b6) * kNorm - dL * kIn));
         tank[7].write(flushDenormal((b3 - b7) * kNorm - dR * kIn));
 
-        const float outL = (y[0] + y[2] - y[4] + y[6]) * 0.58f;
-        const float outR = (y[1] - y[3] + y[5] + y[7]) * 0.58f;
+        const float outL = (y[0] + y[2] - y[4] + y[6]) * 0.56f + erL;
+        const float outR = (y[1] - y[3] + y[5] + y[7]) * 0.56f + erR;
         return {
             softCeiling(airShelfL.process(outL)),
             softCeiling(airShelfR.process(outR))
@@ -299,12 +335,16 @@ public:
 private:
     double sr = 48000.0;
     DelayLine preDelayL, preDelayR;
+    DelayLine erLineL, erLineR;
     SimpleAllpass diffL[2], diffR[2];
     DelayLine tank[kLines];
     float dampState[kLines] {};
     float baseSamples[kLines] {};
     float lineGain[kLines] {};
-    Eq inHpfL, inHpfR, airShelfL, airShelfR;
+    float erSamplesL[3] { 280.0f, 780.0f, 1440.0f };
+    float erSamplesR[3] { 450.0f, 1100.0f, 1820.0f };
+    float erLevel = 0.36f;
+    Eq inHpfL, inHpfR, airShelfL, airShelfR, erLpL, erLpR;
     QuadOsc osc;
     float dampAlpha = 0.5f, preSamples = 480.0f, modDepthSamples = 24.0f;
     float lastA = -1.0f, lastB = -1.0f, lastC = -1.0f, lastD = -1.0f;
