@@ -12,6 +12,7 @@ let state;
 let selectedPreset = 222;
 let loading = false;
 let demoEnd = 0;
+let demoFrame = 0;
 let midiAccess;
 let studio;
 const controls = new Map();
@@ -317,7 +318,29 @@ async function toggleAudio() {
   }
 }
 
+// Read the same clock as the worklet. Keep a separate key state so ending a
+// phrase cannot lift a note still held by a finger or the computer keyboard.
+function followPhrase(events) {
+  const notes = events.filter(event => event.kind !== 'pressure');
+  let next = 0;
+  function paint() {
+    const now = audio.context?.currentTime;
+    if (now == null) return clearDemoIndicator();
+    while (next < notes.length && notes[next].time <= now) {
+      const { note, kind } = notes[next++];
+      document.querySelector('.key[data-note="' + note + '"]')?.classList.toggle('auditioned', kind === 'on');
+    }
+    if (next < notes.length) demoFrame = requestAnimationFrame(paint);
+  }
+  demoFrame = requestAnimationFrame(paint);
+}
+
 function clearDemoIndicator() {
+  if (demoFrame) {
+    cancelAnimationFrame(demoFrame);
+    demoFrame = 0;
+    document.querySelectorAll('.key.auditioned').forEach(key => key.classList.remove('auditioned'));
+  }
   clearTimeout(demoEnd);
   demoEnd = 0;
   $('demo').textContent = 'Play phrase';
@@ -342,6 +365,7 @@ async function playDemo() {
   if (!audio.send('schedule', { events })) return;
   $('demo').textContent = 'Stop phrase';
   $('demo').setAttribute('aria-pressed', 'true');
+  followPhrase(events);
   demoEnd = setTimeout(clearDemoIndicator, (duration + 0.12) * 1000);
 }
 

@@ -1,6 +1,7 @@
 #include "FactoryPresets.h"
 #include "ConcertVoicing.h"
 #include "ScoringArticulation.h"
+#include "ScoringSpace.h"
 #include "CinematicFxModels.h"
 #include "InstrumentBody.h"
 #include "InstrumentBodyVariants.h"
@@ -315,7 +316,7 @@ const std::vector<FactoryPreset>& filmScoringLibrary()
         for (auto& preset : l)
         {
             concert::score(preset);
-            concert::voice(preset);
+            concert::space(preset);
         }
         return l;
     }();

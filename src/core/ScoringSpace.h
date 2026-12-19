@@ -139,6 +139,32 @@ inline void space(FactoryPreset& preset)
             if (model == ExtModel::shimmer) { mix *= 0.79f; b *= 0.81f; }
             if (model == ExtModel::pingPong && !has("Echo")) b *= 0.7f;
         }
+
+        if (role("impacts-risers") && model == ExtModel::hall)
+        {
+            const bool ping = has("Sonar");
+            const bool rise = has("Riser") || has("Swell") || has("Whoosh");
+            const bool strike = has("Anvil") || has("Clang") || has("Gate");
+            // Keep the dry transient in front of the early reflections.
+            mix *= ping ? 0.68f : rise ? 0.89f : strike ? 0.81f : 0.66f;
+            a *= ping ? 0.94f : rise ? 0.8f : strike ? 0.87f : 0.72f;
+            c *= ping ? 0.76f : strike ? 0.98f : 0.84f;
+            d = ping ? 0.72f : rise ? 0.09f : 0.42f;
+        }
+
+        if (role("scifi-noir"))
+        {
+            const bool slow = has("Halo") || has("Glow") || has("Swell") || has("Dream");
+            const bool dark = has("Fog") || has("Noir") || has("Midnight");
+            if (model == ExtModel::hall)
+            {
+                mix *= slow ? 0.97f : dark ? 0.87f : 0.74f;
+                a *= slow ? 0.96f : 0.84f;
+                c *= dark ? 0.64f : 0.91f;
+                d = slow ? 0.19f : 0.45f;
+            }
+            if (model == ExtModel::dimChorus) { mix *= slow ? 0.91f : 0.74f; b *= 0.85f; }
+        }
     }
 }
 } // namespace cs80::concert
