@@ -162,13 +162,25 @@ inline void voice(FactoryPreset& preset)
     if ((family == "Bells" || family == "Keys") && low.model() >= body::vibes)
     {
         const bool wood = low.model() == body::marimba;
-        const bool hard = p[P_body1Variant] == body::xylophone || has("Glock") || has("Toy");
-        const bool shell = p[P_body1Variant] == body::steelpan;
+        const bool hard = int(p[P_body1Variant]) == body::xylophone || has("Glock") || has("Toy");
+        const bool shell = int(p[P_body1Variant]) == body::steelpan;
         low.colour(hard ? 0.06f : wood ? -0.07f : -0.04f, wood ? 0.92f : 1.07f);
         low.loss(hard ? 0.87f : wood ? 0.93f : 1.12f);
         high.loss(shell ? 1.12f : hard ? 0.82f : 0.9f);
         high.scale(CP_vD, hard ? 0.71f : 0.86f);
         high.scale(CP_vR, wood ? 0.68f : 0.87f);
+    }
+
+    if (family == "Bells" && low.model() < body::vibes)
+    {
+        const bool large = has("Gong") || has("Tubular") || has("Choir") || has("Pad");
+        const bool shortRing = has("Clock") || has("Agogo");
+        const bool mellow = large || has("Dark") || has("Temple");
+        low.colour(mellow ? -0.06f : 0.025f, mellow ? 0.85f : 1.03f);
+        low.loss(large ? 1.17f : shortRing ? 0.84f : 1.06f);
+        high.loss(shortRing ? 0.72f : 0.88f);
+        high.scale(CP_vD, shortRing ? 0.70f : 0.89f);
+        high.scale(CP_vR, large ? 1.08f : 0.86f);
     }
 }
 } // namespace cs80::concert

@@ -188,3 +188,32 @@ select, #preset-search { width: 100%; min-height: 38px; background: #151413; pad
 .tone:hover { filter: brightness(1.16); }
 .tone[aria-pressed=true], .tone:active { transform: translateY(2px); box-shadow: inset 0 3px 5px #0008, inset 0 -3px #ffc759; }
 .tone[aria-pressed=true]::after { content: ""; position: absolute; right: 4px; top: 3px; width: 5px; height: 5px; background: #fff7ae; border-radius: 50%; box-shadow: 0 0 4px 2px #fc7704; }
+.keyboard-bed { overflow-x: auto; position: relative; padding: 0 3px 5px; background: #100e0d; border-top: 6px solid #60251f; box-shadow: 0 -3px 5px #0009; }
+.keyboard { position: relative; display: flex; min-width: 975px; height: clamp(142px,13vw,230px); touch-action: none; user-select: none; -webkit-user-select: none; }
+.keyboard::after { content: ""; pointer-events: none; position: absolute; inset: 0; z-index: 4; background: linear-gradient(#050302d6, #0a090846 6%,transparent 20%); }
+.key {
+  padding: 0; display: flex; justify-content: center; align-items: end; border: 0; font: 12px var(--print);
+  position: relative; border-radius: 0 0 3px 3px; touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+.key.white {
+  flex: 1; height: 100%; color: #887c68; margin: 0 .6px;
+  background: linear-gradient(90deg,#fff9 0%,transparent 9%,transparent 84%,#2b1b0b19 97%,#1a0d034a),
+    linear-gradient(#cdc4b3, #e3ded0 36%,#f7f3e8 88%, #fffefa 89%, #aca18e 90%,#e3ded1 91%,#c4bdac 97%, #817c70 100%);
+  box-shadow: inset 0 -1px #523f27, 0 2px 1px #000; padding-bottom: 16px;
+}
+.key.black {
+  z-index: 2; position: absolute; top: 0; height: 63%; color: #adaba6; padding-bottom: 15px;
+  background: linear-gradient(90deg,#101010,#353536 8%,#181819 20%,#101010 68%,#252527 84%,#0a0a0b 98%);
+  border: 1px solid #0e0d0c; box-shadow: inset 1px 0 1px #ffffff35,inset -1px 0 1px #000,1px 4px 2px #20150566,4px 7px 6px #20150555;
+}
+.key.black::after { content: ""; position: absolute; inset: 87% 1px 1px; border-top: 1px solid #696862; border-radius: 2px; background: linear-gradient(165deg,#414042,#181819 60%,#080809); }
+.key span:first-child { position: absolute; bottom: 23%; pointer-events: none; }
+.key-note { position: absolute; bottom: 11%; pointer-events: none; }
+.key:focus-visible { outline-offset: -3px; }
+.key.white.pressed { transform: scaleY(.964); transform-origin: top; filter: brightness(.83) sepia(.18); }
+.key.black.pressed { height: 61%; box-shadow: 0 1px 2px #0008; }
+.key.pressed::before { position: absolute; content: ""; width: 7px; height: 7px; border-radius: 100%; bottom: 34%; background: #ec9123; box-shadow: 0 0 8px #fa6f0b; }
+.keyboard-navigation { display: flex; justify-content: space-between; padding: 7px; }
+.keyboard-navigation button:disabled { opacity: .45; }
+.instrument-footer { height: 12px; background: linear-gradient(#190904ba,transparent 25%,#160600ab),#693c28; box-shadow: inset 0 2px #fff2; }
+.instrument-footer span { display: none; }

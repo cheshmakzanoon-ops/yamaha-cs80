@@ -31,6 +31,7 @@ export function setupKeyboard({ audio }) {
 
   const canPlay = () => audio.ready && audio.context?.state === 'running';
   const baseNote = () => (octave + 1) * 12;
+  const firstNote = () => Math.max(0, baseNote() - 24);
   const sourceForPointer = (pointerId) => `pointer:${pointerId}`;
   const setPressed = (note, pressed) => {
     const button = buttons.get(note);
@@ -121,13 +122,13 @@ export function setupKeyboard({ audio }) {
 
   function draw() {
     const fragment = document.createDocumentFragment();
-    const first = baseNote();
-    const whiteWidth = 100 / 22;
-    const blackWidth = whiteWidth * 0.64;
-    const letters = new Map([...COMPUTER_KEYS].map(([code, offset]) => [offset, code.slice(3)]));
+    const first = firstNote();
+    const whiteWidth = 100 / 36;
+    const blackWidth = whiteWidth * 0.61;
+    const letters = new Map([...COMPUTER_KEYS].map(([code, offset]) => [baseNote() + offset, code.slice(3)]));
     let whites = 0;
     buttons.clear();
-    for (let offset = 0; offset <= 36; offset++) {
+    for (let offset = 0; offset <= 60; offset++) {
       const note = first + offset;
       const black = BLACK_NOTES.has(note % 12);
       const name = `${NOTE_NAMES[note % 12]}${Math.floor(note / 12) - 1}`;
@@ -135,19 +136,19 @@ export function setupKeyboard({ audio }) {
       button.type = 'button';
       button.className = `key ${black ? 'black' : 'white'}`;
       button.dataset.note = String(note);
-      button.setAttribute('aria-label', `${name.replace('♯', ' sharp ')}${letters.has(offset) ? `, computer key ${letters.get(offset)}` : ''}`);
+      button.setAttribute('aria-label', `${name.replace('♯', ' sharp ')}${letters.has(note) ? `, computer key ${letters.get(note)}` : ''}`);
       button.setAttribute('aria-pressed', 'false');
-      button.tabIndex = offset === 0 ? 0 : -1;
+      button.tabIndex = note === baseNote() ? 0 : -1;
       if (black) {
         button.style.left = `${whites * whiteWidth - blackWidth / 2}%`;
         button.style.width = `${blackWidth}%`;
       } else whites++;
       const letter = document.createElement('span');
-      letter.textContent = letters.get(offset) || '';
+      letter.textContent = letters.get(note) || '';
       letter.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
       label.className = 'key-note';
-      label.textContent = name;
+      label.textContent = note % 12 === 0 ? name : '';
       label.setAttribute('aria-hidden', 'true');
       button.append(letter, label);
       buttons.set(note, button);
@@ -157,6 +158,10 @@ export function setupKeyboard({ audio }) {
     octaveValue.textContent = String(octave);
     octaveDown.disabled = octave === FIRST_OCTAVE;
     octaveUp.disabled = octave === LAST_OCTAVE;
+    if (keyboardBed) {
+      const root = buttons.get(baseNote());
+      keyboardBed.scrollLeft = root.offsetLeft - keyboardBed.clientWidth * 0.18;
+    }
     refreshScrollControls();
   }
 
@@ -205,8 +210,8 @@ export function setupKeyboard({ audio }) {
     if (button && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
       event.preventDefault();
       const note = Number(button.dataset.note);
-      const target = event.key === 'Home' ? baseNote() : event.key === 'End' ? baseNote() + 36 : note + (event.key === 'ArrowLeft' ? -1 : 1);
-      focusNote(Math.min(baseNote() + 36, Math.max(baseNote(), target)));
+      const target = event.key === 'Home' ? firstNote() : event.key === 'End' ? firstNote() + 60 : note + (event.key === 'ArrowLeft' ? -1 : 1);
+      focusNote(Math.min(firstNote() + 60, Math.max(firstNote(), target)));
       return;
     }
     if (button && (event.code === 'Space' || event.code === 'Enter')) {
