@@ -122,5 +122,17 @@ inline void voice(FactoryPreset& preset)
         high.scale(CP_vR, punch || mute ? 0.73f : 0.92f);
         high.scale(CP_afterBrill, punch ? 1.18f : 1.08f);
     }
+
+    if (family == "Keys" && low.model() == body::piano)
+    {
+        // Separate the short hammer spectrum from the speaking string.
+        const bool felt = has("Soft");
+        low.colour(felt ? -0.07f : -0.035f, 0.94f);
+        low.loss(has("Honky") ? 0.87f : 1.12f);
+        high.loss(felt ? 0.72f : 0.86f);
+        high.scale(CP_vD, 0.84f);
+        high.colour(felt ? -0.10f : 0.04f, felt ? 0.8f : 1.1f);
+        high.scale(CP_vR, 0.79f);
+    }
 }
 } // namespace cs80::concert

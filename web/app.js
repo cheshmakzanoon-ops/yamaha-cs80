@@ -1,3 +1,4 @@
+import { buildPanel } from './panel.js';
 import { SynthAudio } from './audio-client.js';
 import { choicesFor, friendlyLabel, browserSupport, controlDescription } from './control-schema.js';
 import { encodePatch, decodePatch } from './patch-format.js';
@@ -154,11 +155,11 @@ function controlFor(definition, prefix) {
 }
 
 function renderControls() {
-  const performance = new Set(['brilliance', 'resonance', 'mix', 'detune', 'master_sustain', 'portamento', 'macro1', 'macro2', 'macro3', 'macro4', 'voice_mode', 'oversampling']);
-  for (const kind of ['performance', 'sound', 'effects', 'all']) {
+  buildPanel(metadata, controlFor);
+  for (const kind of ['sound', 'effects', 'all']) {
     const container = $(`controls-${kind}`);
     const groups = new Map();
-    const defs = metadata.params.filter((d) => kind === 'all' || (kind === 'performance' && performance.has(d.id)) || (kind === 'sound' && d.channel) || (kind === 'effects' && (d.group === 'FX' || d.group === 'CHORUS')));
+    const defs = metadata.params.filter((d) => kind === 'all' || (kind === 'sound' && d.channel) || (kind === 'effects' && (d.group === 'FX' || d.group === 'CHORUS')));
     for (const definition of defs) {
       const key = (definition.channel ? `Layer ${definition.channel === 1 ? 'I' : 'II'} · ` : '') + definition.group;
       if (!groups.has(key)) {
