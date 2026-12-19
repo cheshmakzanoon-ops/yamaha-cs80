@@ -46,6 +46,26 @@ inline void space(FactoryPreset& preset)
             c *= far ? 0.68f : 0.94f;
             d = far ? 0.08f : call ? 0.39f : 0.32f;
         }
+
+        if (role("pads-atmospheres"))
+        {
+            if (model == ExtModel::shimmer)
+            {
+                // Let the main vowel remain intelligible below the return.
+                const bool cloud = has("Cloud") || has("Mist");
+                mix *= cloud ? 0.95f : 0.78f;
+                b *= has("Halo") ? 0.89f : 0.72f;
+                c *= cloud ? 0.7f : 0.91f;
+            }
+            if (model == ExtModel::hall)
+            {
+                const bool close = has("Faded") || has("Warm") || has("Quiet");
+                a *= close ? 0.72f : 0.92f;
+                b *= close ? 0.78f : 0.96f;
+                mix *= close ? 0.72f : 0.94f;
+                d = close ? 0.12f : 0.44f;
+            }
+        }
     }
 }
 } // namespace cs80::concert

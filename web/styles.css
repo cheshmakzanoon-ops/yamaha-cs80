@@ -138,7 +138,7 @@ select, #preset-search { width: 100%; min-height: 38px; background: #151413; pad
     linear-gradient(#fffb, #fff3 13%, transparent 25%, #0003 38%, #000c 42% 48%, #fffc 50% 53%, transparent 55%, #0002 69%, #0008 72%, #0005 79%, #0008), var(--dye);
   --shade: inset 0 0 0 1px #0007, 0 1px #000b, 1px 3px 3px #080707bf, 4px 7px 5px #08070766;
 }
-.lever.green { --dye: #44a973; }
+.lever.green { --dye: #42a76d; }
 .lever.red { --dye: #d65872; }
 .lever.yellow { --dye: #f1ce57; }
 .lever.black { --dye: #484846; }
@@ -364,3 +364,14 @@ kbd { padding: 2px 4px; border-radius: 3px; background: #47453f; font-size: 11px
 }
 .program > .button::before { content: ""; border: 7px solid transparent; border-inline-end: 10px solid currentColor; margin-left: -8px; }
 .program #next::before { transform: rotate(180deg); margin: 0 -8px 0 0; }
+.output-control input {
+  height: 24px; display: block; appearance: none; margin: 1px 0;
+  background: linear-gradient(#060605 65%,#72695a 88%,#a69b86) center/100% 6px no-repeat,
+    repeating-linear-gradient(90deg,#c9b58c99 0 1px,transparent 1px 4.98%) center/95% 14px no-repeat;
+}
+.output-control input::-webkit-slider-thumb {
+  appearance: none; width: 17px; height: 25px; border: 1px solid #1b1916; border-radius: 3px;
+  background: linear-gradient(#fff6,transparent 12%,#0001 75%,#0008),linear-gradient(90deg,#65615b,#282624 42%,#ffcd76 43% 57%,#262522 59%,#686762);
+  box-shadow: 1px 2px 3px #000;
+}
+.output-control input::-moz-range-thumb { width: 16px; height: 24px; background: linear-gradient(90deg,#65615b,#282624 42%,#ffcd76 43% 57%,#262522 59%,#686762); }
