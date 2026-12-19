@@ -96,5 +96,18 @@ inline void voice(FactoryPreset& preset)
         low.colour(dark ? -0.045f : -0.02f, 0.94f);
         low.scale(CP_afterBrill, 1.16f);
     }
+
+    if (family == "Winds")
+    {
+        const bool breath = has("Breathy") || has("Shakuhachi");
+        const bool pipe = low.model() == body::flute;
+        const bool round = has("Bass") || has("English") || has("Ocarina");
+        low.colour(round ? -0.055f : pipe ? -0.025f : 0.04f, round ? 0.89f : 1.04f);
+        low.scale(CP_vA, breath ? 1.18f : pipe ? 0.94f : 0.83f);
+        high.scale(CP_noise, breath ? 1.28f : 0.86f);
+        high.scale(CP_vD, breath ? 1.25f : 0.8f);
+        high.scale(CP_vR, 0.72f);
+        low.scale(CP_afterBrill, round ? 1.12f : 1.24f);
+    }
 }
 } // namespace cs80::concert

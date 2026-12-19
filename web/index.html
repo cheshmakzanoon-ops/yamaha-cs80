@@ -16,6 +16,15 @@
       <div class="instrument-body">
         <div class="top-bar">
           <div class="instrument-identity"><span class="model-name">CS-80</span><span class="model-subtitle">POLYPHONIC SYNTHESIZER</span></div>
+          <div class="program">
+            <button id="previous" class="button" aria-label="Previous sound">◀</button>
+            <button id="open-library" class="glass" aria-haspopup="dialog" title="Browse sound library">
+              <span class="display-caption"><span id="preset-number"></span> <span id="bank"></span></span>
+              <span id="preset-name">Loading sounds…</span>
+              <span class="browse">Library</span>
+            </button>
+            <button id="next" class="button" aria-label="Next sound">▶</button>
+          </div>
           <div class="transport">
             <button id="start-audio" class="button primary start-button" type="button">Start audio</button>
             <button id="demo" class="button" type="button" aria-pressed="false">Play phrase</button>
@@ -31,15 +40,11 @@
             <select id="category-filter"><option value="">All categories</option></select>
             <a class="skip-link" href="#tab-performance">Skip sound library</a>
             <div id="preset-list" class="preset-list" aria-label="Factory presets"><p class="loading-note">Loading the sound library…</p></div>
+            <p id="preset-description"></p>
             <div class="library-footer"><span class="library-caption">Your patch</span><div class="session-actions"><button id="session-save" class="text-button" type="button">Save</button><span aria-hidden="true">/</span><button id="session-load" class="text-button" type="button">Open</button></div><input id="session-file" class="sr-only" type="file" accept=".json,application/json" aria-label="Open a saved browser patch" tabindex="-1"></div>
           </aside>
 
           <div class="synth-panel">
-            <div class="preset-display">
-              <div class="preset-display-copy"><p class="display-caption">Current sound <span id="preset-number" class="preset-number"></span></p><h2 id="preset-name">CS-80 Reference</h2><p id="preset-description">Choose a sound, start audio, and make it your own.</p></div>
-              <div class="display-decoration" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-            </div>
-
             <div class="strip">
             <div class="panel-tabs" role="tablist" aria-label="Synthesizer sections">
               <button id="tab-performance" class="panel-tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-performance" data-tab="performance">Panel</button>

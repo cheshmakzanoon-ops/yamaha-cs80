@@ -29,12 +29,14 @@ function describePreset(index) {
   });
   const preset = metadata?.presets[index];
   if (!preset) {
+    $('bank').textContent = 'User patch';
     $('preset-name').textContent = 'Custom patch';
     $('preset-description').textContent = 'Your saved browser instrument settings.';
     $('preset-number').textContent = '';
     return;
   }
   $('preset-name').textContent = preset.name + (state?.modified && state.preset === index ? ' · edited' : '');
+  $('bank').textContent = [preset.library, preset.category].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('  /  ');
   $('preset-description').textContent = preset.description;
   $('preset-number').textContent = String(index + 1).padStart(4, '0');
 }
@@ -365,6 +367,12 @@ async function main() {
   renderControls(); filterPresets(); describePreset(selectedPreset);
   studio = setupStudio({ audio, metadata, createControl: controlFor, showError });
   setupTabs();
+  for (const [id, step] of [['previous', -1], ['next', 1]]) {
+    $(id).addEventListener('click', () => {
+      const last = metadata.presets.length;
+      choosePreset(selectedPreset < 0 ? metadata.defaultPreset : (selectedPreset + step + last) % last);
+    });
+  }
   $('preset-search').addEventListener('input', filterPresets);
   $('category-filter').addEventListener('change', filterPresets);
   $('start-audio').addEventListener('click', toggleAudio);
