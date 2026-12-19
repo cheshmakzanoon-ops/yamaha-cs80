@@ -313,3 +313,7 @@ select, #preset-search { width: 100%; min-height: 38px; background: #151413; pad
   .section-title h2 { font-size: 16px; }
   .page-footer { margin-top: 6px; }
 }
+.key.pressed::before {
+  transform: scale(calc(.8 + var(--pressure, 0) * .65));
+  box-shadow: 0 0 calc(4px + var(--pressure, 0) * 12px) #ff7800;
+}

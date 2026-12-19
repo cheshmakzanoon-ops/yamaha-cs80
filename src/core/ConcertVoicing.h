@@ -234,5 +234,19 @@ inline void voice(FactoryPreset& preset)
         high.scale(CP_fD, lyrical ? 1.18f : 0.78f);
         high.colour(lyrical ? -0.04f : 0.04f, lyrical ? 0.86f : 1.12f);
     }
+
+    if (family == "Pads" && low.model() != body::organ)
+    {
+        const bool longRise = has("Slow") || has("Cathedral") || has("Haze") || has("Evolving");
+        const bool cool = has("Glass") || has("Crystal") || has("Arctic") || has("Frozen");
+        // A quieter tail on the faster part keeps overlapping chord changes
+        // intelligible. Preserve the two clean sine ranks and pitch routes.
+        low.scale(CP_vA, longRise ? 1.12f : 0.90f);
+        low.scale(CP_vR, 0.86f);
+        high.scale(CP_vA, longRise ? 1.22f : 1.09f);
+        high.scale(CP_fA, cool ? 0.81f : 1.13f);
+        high.colour(0, cool ? 1.16f : has("Noir") || has("Velvet") ? 0.76f : 0.94f);
+        high.scale(CP_afterBrill, 1.14f);
+    }
 }
 } // namespace cs80::concert

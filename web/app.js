@@ -1,3 +1,4 @@
+import { audition } from './phrases.js';
 import { buildPanel, setupRibbon } from './panel.js';
 import { SynthAudio } from './audio-client.js';
 import { choicesFor, friendlyLabel, browserSupport, controlDescription } from './control-schema.js';
@@ -283,7 +284,7 @@ async function toggleAudio() {
   loading = true;
   setLibraryEnabled(false);
   $('start-audio').disabled = true;
-  $('start-audio').textContent = 'Loading instrument…';
+  $('start-audio').textContent = 'Loading…';
   try {
     const firstStart = !audio.ready;
     if (firstStart) pendingParameters.clear();
@@ -314,22 +315,19 @@ function stopDemo() {
   document.dispatchEvent(new CustomEvent('cs80-panic'));
 }
 
-function playDemo() {
-  if (!audio.ready || audio.context.state !== 'running') return;
+async function playDemo() {
+  if (loading) return;
   if (demoEnd) return stopDemo();
+  if (!audio.ready || audio.context.state !== 'running') await toggleAudio();
+  if (!audio.ready || audio.context.state !== 'running') return;
   stopDemo();
+  flushParameters();
   const start = audio.context.currentTime + 0.12;
-  const notes = [60, 67, 70, 74, 72, 67, 63, 58, 60];
-  const events = [];
-  notes.forEach((note, i) => {
-    const time = start + i * 0.45;
-    events.push({ kind: 'on', note, velocity: 0.65 + (i % 3) * 0.06, time });
-    events.push({ kind: 'off', note, time: time + 0.37 });
-  });
-  audio.send('schedule', { events });
+  const { events, duration } = audition({ ...metadata.presets[selectedPreset], panel: state.values }, start);
+  if (!audio.send('schedule', { events })) return;
   $('demo').textContent = 'Stop phrase';
   $('demo').setAttribute('aria-pressed', 'true');
-  demoEnd = setTimeout(() => { demoEnd = 0; $('demo').textContent = 'Play phrase'; $('demo').setAttribute('aria-pressed', 'false'); }, 4500);
+  demoEnd = setTimeout(clearDemoIndicator, (duration + 0.12) * 1000);
 }
 
 async function connectMidi() {
@@ -342,7 +340,7 @@ async function connectMidi() {
         if (input.state === 'connected') connected++;
         input.onmidimessage = ({ data }) => { if (audio.ready && audio.context.state === 'running') audio.send('midi', { data: Array.from(data) }); };
       }
-      $('midi-connect').textContent = connected ? `MIDI · ${connected} connected` : 'MIDI · connect a controller';
+      $('midi-connect').textContent = connected ? `MIDI · ${connected}` : 'MIDI · none';
     };
     midiAccess.onstatechange = (event) => { if (event.port?.type === 'input' && event.port.state === 'disconnected') stopDemo(); bind(); };
     bind();
@@ -434,6 +432,7 @@ async function main() {
   $('start-audio').addEventListener('click', toggleAudio);
   $('start-audio').disabled = false;
   $('panic').addEventListener('click', stopDemo);
+  $('demo').disabled = false;
   $('demo').addEventListener('click', playDemo);
   $('midi-connect').addEventListener('click', connectMidi);
   $('output-gain').value = Math.round(audio.volume * 100);
