@@ -143,6 +143,8 @@ inline void voice(FactoryPreset& preset)
         high.colour(reed ? -0.035f : 0.065f, 1.06f);
         high.loss(reed ? 1.14f : 0.80f);
         high.scale(CP_vD, reed ? 1.11f : 0.8f);
+        // Preserve the 4-foot tine strike above the softer fundamental.
+        if (name == "Electric Piano II") p[P_mix] = 0.26f;
         high.scale(CP_vR, 0.86f);
     }
 
