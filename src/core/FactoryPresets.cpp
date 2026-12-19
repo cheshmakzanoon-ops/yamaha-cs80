@@ -1,5 +1,6 @@
 #include "FactoryPresets.h"
 #include "ConcertVoicing.h"
+#include "ScoringArticulation.h"
 #include "CinematicFxModels.h"
 #include "InstrumentBody.h"
 #include "InstrumentBodyVariants.h"
@@ -311,7 +312,11 @@ const std::vector<FactoryPreset>& filmScoringLibrary()
             for (const auto& level : kFilmScoringLevels)
                 if (level.name != nullptr && preset.name == level.name)
                     preset.values[P_volume] = level.volume;
-        for (auto& preset : l) concert::voice(preset);
+        for (auto& preset : l)
+        {
+            concert::score(preset);
+            concert::voice(preset);
+        }
         return l;
     }();
     return library;

@@ -272,5 +272,19 @@ inline void voice(FactoryPreset& preset)
             rank.set(chParam(rank.ch, CP_vR), std::min(rank[CP_vR] * 0.92f, step * (rank.ch ? 0.16f : 0.23f)));
         }
     }
+
+    if (family == "FX")
+    {
+        const bool weather = has("Wind") || has("Surf") || has("Rain") || has("Breath");
+        const bool shortNote = has("Clock") || has("Laser") || has("Blips") || has("Glitch");
+        low.scale(CP_vA, has("Thunder") ? 0.54f : weather ? 0.85f : 0.94f);
+        low.scale(CP_vR, shortNote ? 0.72f : 1.06f);
+        high.scale(CP_vA, weather ? 1.31f : 0.84f);
+        high.scale(CP_vD, shortNote ? 0.8f : 1.1f);
+        high.scale(CP_vR, has("Thunder") ? 0.51f : 0.84f);
+        high.colour(0.065f, has("Space") ? 0.76f : 1.11f);
+    }
+    // A dry take still benefits from the calibrated transparent preamp.
+    if (name == "Dry Ensemble") p[P_fx1Mix] = 0.0f;
 }
 } // namespace cs80::concert
