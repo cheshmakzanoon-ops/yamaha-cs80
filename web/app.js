@@ -25,6 +25,7 @@ const filmRoles = new Map([
 ]);
 const roleLabel = (preset) => filmRoles.get(preset.tags.find(tag => filmRoles.has(tag))) || preset.category;
 let activeButton;
+let filtered = [];
 const pendingParameters = new Map();
 let parameterFrame = 0;
 
@@ -224,6 +225,8 @@ function filterPresets() {
     const inGroup = !category || preset.category === category || (filmRoles.has(category) && preset.tags.includes(category));
     return inGroup && (!query || [preset.name, roleLabel(preset), preset.description, ...preset.tags].join(' ').toLocaleLowerCase().includes(query));
   });
+  filtered = matches.map(({ index }) => index);
+  $('previous').disabled = $('next').disabled = loading || !filtered.length;
   $('preset-count').textContent = `${matches.length.toLocaleString()} / ${metadata.presets.length.toLocaleString()} sounds`;
   const fragment = document.createDocumentFragment();
   presetButtons.clear();
@@ -273,6 +276,7 @@ async function choosePreset(index) {
 
 function setLibraryEnabled(enabled) {
   for (const button of document.querySelectorAll('[data-preset]')) button.disabled = !enabled;
+  $('previous').disabled = $('next').disabled = !enabled || !filtered.length;
   $('preset-search').disabled = !enabled;
   $('category-filter').disabled = !enabled;
 }
@@ -427,8 +431,9 @@ async function main() {
   setupTabs();
   for (const [id, step] of [['previous', -1], ['next', 1]]) {
     $(id).addEventListener('click', () => {
-      const last = metadata.presets.length;
-      choosePreset(selectedPreset < 0 ? metadata.defaultPreset : (selectedPreset + step + last) % last);
+      const index = filtered.indexOf(selectedPreset);
+      const position = index < 0 ? (step > 0 ? 0 : filtered.length - 1) : (index + step + filtered.length) % filtered.length;
+      if (filtered.length) choosePreset(filtered[position]);
     });
   }
   $('open-library').addEventListener('click', () => {
@@ -441,6 +446,17 @@ async function main() {
     if (event.target !== $('library')) return;
     const r = $('library').getBoundingClientRect();
     if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) $('library').close();
+  });
+  $('clear-filter').addEventListener('click', () => {
+    $('preset-search').value = $('category-filter').value = '';
+    filterPresets();
+    $('preset-search').focus();
+  });
+  $('preset-search').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.isComposing && filtered.length) {
+      event.preventDefault();
+      presetButtons.get(filtered[0]).click();
+    }
   });
   $('preset-search').addEventListener('input', filterPresets);
   $('category-filter').addEventListener('change', filterPresets);

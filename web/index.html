@@ -18,13 +18,13 @@
         <div class="top-bar">
           <div class="instrument-identity"><span class="model-name">CS-80</span><span class="model-subtitle">POLYPHONIC SYNTHESIZER</span></div>
           <div class="program">
-            <button id="previous" class="button" aria-label="Previous sound"></button>
+            <button id="previous" class="button" disabled aria-label="Previous sound"></button>
             <button id="open-library" class="glass" aria-haspopup="dialog" title="Browse sound library">
               <span class="display-caption"><span id="preset-number"></span> <span id="bank"></span></span>
               <span id="preset-name">Loading sounds…</span>
               <span class="browse">Library</span>
             </button>
-            <button id="next" class="button" aria-label="Next sound"></button>
+            <button id="next" class="button" disabled aria-label="Next sound"></button>
           </div>
           <div class="transport">
             <button id="start-audio" class="button primary start-button" type="button">Start audio</button>
@@ -42,7 +42,7 @@
 
             <div id="preset-list" class="preset-list" aria-label="Factory presets"><p class="loading-note">Loading the sound library…</p></div>
             <p id="preset-description"></p>
-            <div class="library-footer"><span class="library-caption">Your patch</span><div class="session-actions"><button id="session-save" class="text-button" type="button">Save</button><span aria-hidden="true">/</span><button id="session-load" class="text-button" type="button">Open</button></div><input id="session-file" class="sr-only" type="file" accept=".json,application/json" aria-label="Open a saved browser patch" tabindex="-1"></div>
+            <div class="library-footer"><button class="button" id="clear-filter" type="button">Clear filters</button><span class="library-caption">Patch</span><div class="session-actions"><button id="session-save" class="text-button" type="button">Save</button><span aria-hidden="true">/</span><button id="session-load" class="text-button" type="button">Open</button></div><input id="session-file" class="sr-only" type="file" accept=".json,application/json" aria-label="Open a saved browser patch" tabindex="-1"></div>
           </dialog>
 
           <div class="synth-panel">

@@ -109,6 +109,20 @@ inline void space(FactoryPreset& preset)
             c *= has("Mountain") ? 0.66f : low ? 0.84f : 0.93f;
             d = bell ? 0.48f : 0.19f;
         }
+
+        if (role("leads-themes"))
+        {
+            const bool distant = has("Distant") || has("Mist") || has("Dawn");
+            const bool dry = has("Saxophone") || has("Whisper") || has("Solo");
+            if (model == ExtModel::hall)
+            {
+                mix *= distant ? 1.03f : dry ? 0.60f : 0.76f;
+                a *= distant ? 0.95f : dry ? 0.72f : 0.87f;
+                c *= distant ? 0.78f : 0.95f;
+                d = distant ? 0.13f : 0.47f;
+            }
+            if (model == ExtModel::pingPong) { mix *= 0.88f; b *= 0.78f; }
+        }
     }
 }
 } // namespace cs80::concert

@@ -398,3 +398,6 @@ kbd { padding: 2px 4px; border-radius: 3px; background: #47453f; font-size: 11px
 }
 .performance-readout { text-align: right; margin: 0; min-width: 101px; }
 @media (max-width: 420px) { .meter { display: none; } .performance-readout { margin-left: auto; } }
+.library-caption { margin-left: auto; }
+.session-actions { margin-left: 0; }
+@media (max-width: 480px) { .library-caption { display: none; } .session-actions { margin-left: auto; } }
