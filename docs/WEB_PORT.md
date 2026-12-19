@@ -8,20 +8,29 @@ its browser interface and audio-host adapter live in `web/`.
 
 ## Playing
 
-1. Open the site over HTTPS and press **Start audio**. Browsers require a user
-   gesture before audio can begin.
-2. Choose a sound from the searchable library or press **Play phrase**.
-3. Play the on-screen keyboard with a mouse or touch. Computer keys
-   A/S/D/F/G/H/J/K play white notes; W/E/T/Y/U play the black notes between them.
-   Keyboard shortcuts leave text fields and other form controls alone.
-4. **Connect MIDI** asks the browser for MIDI input access. Supporting browsers
-   can pass notes, velocity, sustain, pitch bend, pressure, MPE, and bank/program
-   selection to the core. MIDI hardware availability depends on the browser and
-   operating system. The onscreen and computer keyboards do not require MIDI.
-5. **Panic** or Escape stops voices, clears queued notes, and clears effect tails.
-   Focus loss, hidden pages, and MIDI disconnection release held input.
-6. **Save** and **Open** transfer browser patches as JSON files. These are separate
-   from JUCE/VST host state and native preset files.
+1. Click the illuminated program display to browse the library. Type a
+   name, category or playing technique, or choose one of nine Film Scoring roles.
+   Enter selects the first match. The arrows step through the filtered list.
+2. Press **Play phrase** to hear the selected sound with an appropriate part.
+   The keys follow the phrase. **Start audio** lets you play directly. Either
+   button provides the gesture required by the browser.
+3. Strike near the front edge of a key for a louder attack. Slide towards the
+   front to increase pressure. On a computer keyboard, A/S/D/F/G/H/J/K play
+   white notes and W/E/T/Y/U play black notes. Hold Shift to lean into a note.
+   Text fields keep their usual keyboard shortcuts.
+4. Touch anywhere on the ribbon to set the starting pitch. Drag from that
+   point and release to return to pitch. Ribbon motion is temporary.
+5. Drag a panel slider vertically. Shift-drag for smaller steps. Double-click
+   to restore the recalled value or the default on an unnamed patch. On a
+   narrow screen, use **VCO**, **VCF**, **VCA**, **Touch** or **Tones** to
+   select a section for both ranks. Use the keyboard arrows to reach other keys.
+6. **MIDI** asks for input access. Supporting browsers can pass notes,
+   velocity, sustain, pitch bend, pressure, MPE and bank/program selection
+   to the core. Availability depends on the browser and operating system.
+7. **Panic** or Escape stops voices, clears queued notes and cuts effect tails.
+   Leaving the page or disconnecting MIDI releases held input.
+8. **Save** and **Open** in the library transfer browser patches as JSON.
+   These are separate from JUCE/VST host state and native preset files.
 
 The **Studio** tab provides 16 modulation routes and three multi-segment
 envelopes, each with up to 32 points. Choose source, optional via source,
@@ -133,6 +142,7 @@ python3 scripts/build-web.py
 node web/tests/smoke.mjs web/dist
 node web/tests/advanced.mjs web/dist
 node web/tests/patch-format.mjs web/dist
+node web/tests/phrases.mjs web/dist
 node web/tests/worklet.mjs
 node web/tests/audio-client.mjs
 node web/tests/app-state.mjs
@@ -148,6 +158,13 @@ native CMake targets and release archives unchanged.
 environment; `--out /absolute/output/directory` selects the static destination.
 An existing output directory must carry this builder's ownership marker before
 the build will replace it.
+
+For an optional end-to-end check, keep the local server running and use
+an environment with Playwright and Chromium installed. Run
+`node scripts/test-web-panel.cjs http://localhost:8080/`. Set
+`CHROMIUM_PATH` to use a system Chromium binary. The test starts the actual
+AudioWorklet, checks the output meter, plays and releases notes, exercises
+the ribbon and tone selectors, and switches sections at phone and desktop sizes.
 
 ## Publication and provenance
 
