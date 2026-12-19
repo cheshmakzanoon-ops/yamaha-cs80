@@ -14,7 +14,7 @@ using Rf = juce::Rectangle<float>;
 
 juce::Font toolFont(float height)
 {
-    return art::displayFont(juce::jmax(8.0f, height), juce::Font::bold).withExtraKerningFactor(0.08f);
+    return art::spacedFont(juce::jmax(art::kLegendFloorPx, height), 0.06f);
 }
 
 juce::String shortcut()
@@ -58,34 +58,64 @@ public:
         const float rad = juce::jmin(4.0f, r.getHeight() * 0.2f);
         const bool on = getToggleState();
         const bool enabled = isEnabled();
-        juce::Colour top(0xff5d5850), bottom(0xff2a2824);
-        if (on) { top = juce::Colour(0xffe2b25a); bottom = juce::Colour(0xff9c6c22); }
-        if (armed) { top = juce::Colour(0xffb0452f); bottom = juce::Colour(0xff5e1e12); }
-        if (hovered && enabled) { top = top.brighter(0.14f); bottom = bottom.brighter(0.10f); }
-        if (down) { std::swap(top, bottom); r = r.translated(0.0f, 1.0f); }
-        else softShadow(g, r, rad, 0.0f, 1.6f, 2.2f, 0.65f);
+        // A raised key has a narrow lit shoulder above its face and a dark
+        // skirt beneath. Latching keys stay a little lower than their neighbours.
+        const bool lit = on && ! armed;
+        const float depth = r.getHeight() * (down ? 0.016f : lit ? 0.052f : 0.092f);
+        const bool roundLeft = segment != Segment::right, roundRight = segment != Segment::left;
+        auto shape = [&](Rf box)
+        {
+            juce::Path path;
+            path.addRoundedRectangle(box.getX(), box.getY(), box.getWidth(), box.getHeight(),
+                                     rad, rad, roundLeft, roundRight, roundLeft, roundRight);
+            return path;
+        };
+        auto shoulder = armed ? juce::Colour(0xffdc765b) : lit ? juce::Colour(0xffffe29c) : juce::Colour(0xff8d8980);
+        auto face = armed ? juce::Colour(0xff992e1c) : lit ? juce::Colour(0xffefb851) : juce::Colour(0xff454441);
+        auto foot = armed ? juce::Colour(0xff571910) : lit ? juce::Colour(0xffbd7a26) : juce::Colour(0xff2e2d2b);
+        if (! enabled)
+        {
+            shoulder = shoulder.darker(0.36f);
+            face = face.darker(0.34f);
+            foot = foot.darker(0.20f);
+        }
+        if (hovered && enabled)
+        {
+            shoulder = shoulder.brighter(0.14f);
+            face = face.brighter(0.16f);
+            foot = foot.brighter(0.12f);
+        }
+        if (down) r = r.withTrimmedTop(0.07f * r.getHeight());
+        if (lit) softShadow(g, r, rad, 0.0f, 1.0f, 2.0f, 0.75f);
+        g.setColour(foot.darker(0.75f));
+        g.fillPath(shape(r));
+        g.setColour(art::black(0.9f));
+        g.strokePath(shape(r), juce::PathStrokeType(1.4f));
+        r = r.withTrimmedBottom(depth);
+        auto cap = vgrad(shoulder, foot, r);
+        cap.addColour(0.13, face.brighter(0.14f));
+        cap.addColour(0.44, face);
+        cap.addColour(0.84, lit ? face.brighter(0.18f) : foot.brighter(0.08f));
+        const auto surface = shape(r);
+        g.setGradientFill(cap);
+        g.fillPath(surface);
+        g.setColour(art::white(down ? 0.14f : 0.42f));
+        g.drawLine(r.getX() + (roundLeft ? rad : 0.0f), r.getY() + 0.9f,
+                   r.getRight() - (roundRight ? rad : 0.0f), r.getY() + 0.9f, 0.92f);
+        g.setGradientFill(vgrad(art::white(lit ? 0.51f : 0.20f), art::black(0.36f), r));
+        g.strokePath(surface, juce::PathStrokeType(1.0f));
 
-        juce::Path body;
-        const bool leftRound = segment != Segment::right, rightRound = segment != Segment::left;
-        body.addRoundedRectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight(), rad, rad, leftRound, rightRound, leftRound, rightRound);
-        g.setGradientFill(vgrad(top, bottom, r));
-        g.fillPath(body);
-        g.setColour(juce::Colours::white.withAlpha(down ? 0.05f : 0.20f));
-        g.drawLine(r.getX() + (leftRound ? rad : 0.0f), r.getY() + 1.0f, r.getRight() - (rightRound ? rad : 0.0f), r.getY() + 1.0f, 1.0f);
-        g.setColour(on ? juce::Colour(0xffe6b04a).withAlpha(0.9f) : juce::Colours::black.withAlpha(0.85f));
-        g.strokePath(body, juce::PathStrokeType(on ? 1.2f : 1.0f));
-
-        const auto ink = ! enabled ? juce::Colour(0xff8a8476)
+        const auto ink = ! enabled ? juce::Colour(0xff918e84)
                        : armed ? juce::Colour(0xffffe6d6)
                        : on ? juce::Colour(0xff241703)
-                       : juce::Colour(0xffeee6cc);
+                       : juce::Colour(0xfffff3d9);
         auto area = r.reduced(4.0f, 1.0f);
         if (glyph == Glyph::none || armed)
         {
             const auto shown = armed ? juce::String("?") : getButtonText();
-            auto font = fitFontToWidth(toolFont(juce::jlimit(8.0f, 14.0f, r.getHeight() * 0.38f)), shown, area.getWidth(), 0.85f, 8.0f);
+            auto font = fitFontToWidth(toolFont(r.getHeight() * 0.515f), shown, area.getWidth(), 0.85f, art::kLegendFloorPx);
             g.setFont(font);
-            g.setColour(on ? juce::Colours::white.withAlpha(0.35f) : juce::Colours::black.withAlpha(0.6f));
+            g.setColour(lit ? juce::Colours::white.withAlpha(0.48f) : juce::Colours::black.withAlpha(0.6f));
             g.drawFittedText(shown, area.translated(0.0f, 1.0f).toNearestInt(), juce::Justification::centred, 1, 0.85f);
             g.setColour(ink);
             g.drawFittedText(shown, area.toNearestInt(), juce::Justification::centred, 1, 0.85f);
@@ -176,44 +206,49 @@ public:
     void paintButton(juce::Graphics& g, bool hovered, bool down) override
     {
         const auto w = getLocalBounds().toFloat().reduced(1.0f);
-        drawGlassPanel(g, w, 4.0f, juce::Colour(0xff160c05), 0.7f);
-        g.setGradientFill(juce::ColourGradient(juce::Colour(0xffe39a38).withAlpha(hovered || down ? 0.32f : 0.22f),
-                                               w.getX() + w.getWidth() * 0.18f, w.getCentreY() + 3.0f,
-                                               juce::Colours::transparentBlack, w.getX(), w.getCentreY(), true));
-        g.fillRoundedRectangle(w.reduced(1.5f), 3.0f);
+        drawGlassPanel(g, w, 4.0f, juce::Colour(0xff180e07), 0.95f);
         const float h = w.getHeight();
-        const float numberW = h * 1.45f;
-        auto numberArea = w.withWidth(numberW).reduced(2.0f, 0.0f);
-        auto rest = w.withTrimmedLeft(numberW + 6.0f).reduced(4.0f, 2.0f);
-        g.setColour(juce::Colour(0xffd09a3c).withAlpha(0.35f));
-        g.fillRect(w.getX() + numberW + 2.0f, w.getY() + h * 0.18f, 1.0f, h * 0.64f);
+        const float numberW = h * 1.52f;
+        const float split = w.getX() + numberW + 2.0f;
+        const auto numberArea = w.withWidth(numberW).reduced(2.0f, 0.0f);
+        auto rest = w.withTrimmedLeft(numberW + 6.0f).reduced(4.0f, 1.5f);
 
-        g.setFont(toolFont(h * 0.52f));
-        g.setColour(content.number == "USR" ? juce::Colour(0xff9a6a2c) : juce::Colour(0xffffb347));
-        g.drawFittedText(content.number, numberArea.toNearestInt(), juce::Justification::centred, 1, 0.8f);
+        // A lamp behind the number diffuser, then the reflection in the cover glass.
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xffe1781d).withAlpha(hovered || down ? 0.41f : 0.29f),
+                                               numberArea.getCentreX(), numberArea.getCentreY() + h * 0.08f,
+                                               juce::Colour(0x00e1781d), split + 0.75f * h, w.getY(), true));
+        g.fillRoundedRectangle(w.reduced(1.5f), 3.0f);
+        g.setGradientFill(vgrad(art::white(0.075f), art::white(0.019f), w));
+        g.fillRoundedRectangle(w.reduced(1.5f).withHeight(h * 0.44f), 2.0f);
+        g.setColour(juce::Colour(0xffe6b051).withAlpha(0.44f));
+        g.fillRect(split, w.getY() + h * 0.14f, 1.0f, h * 0.72f);
 
-        auto tagArea = rest.removeFromTop(rest.getHeight() * 0.36f);
-        g.setFont(toolFont(juce::jmax(8.0f, h * 0.24f)));
-        g.setColour(juce::Colour(0xffd09a3c));
+        g.setFont(toolFont(h * 0.74f));
+        g.setColour(juce::Colour(0xffffb148));
+        g.drawFittedText(content.number, numberArea.toNearestInt(), juce::Justification::centred, 1, 0.85f);
+
+        auto tagArea = rest.removeFromTop(rest.getHeight() * 0.40f);
+        const auto tagFont = toolFont(h * 0.35f);
+        g.setFont(tagFont);
+        g.setColour(juce::Colour(0xffe7af62));
         auto tagText = content.tag;
         if (content.edited)
         {
-            const auto font = toolFont(juce::jmax(8.0f, h * 0.24f));
-            const float tw = (float) juce::GlyphArrangement::getStringWidthInt(font, "EDITED") + 8.0f;
+            const float tw = (float) juce::GlyphArrangement::getStringWidthInt(tagFont, "EDITED") + 8.0f;
             const Rf tag(tagArea.getRight() - tw, tagArea.getY() + 0.5f, tw, tagArea.getHeight());
             g.setColour(juce::Colour(0xffffa530).withAlpha(0.16f));
             g.fillRoundedRectangle(tag, 2.0f);
             g.setColour(juce::Colour(0xffffb347).withAlpha(0.85f));
             g.drawRoundedRectangle(tag.reduced(0.5f), 2.0f, 0.9f);
-            g.setColour(juce::Colour(0xffffcf70));
+            g.setColour(juce::Colour(0xffffd792));
             g.drawFittedText("EDITED", tag.toNearestInt(), juce::Justification::centred, 1, 0.8f);
             tagArea.removeFromRight(tw + 6.0f);
-            g.setColour(juce::Colour(0xffd09a3c));
+            g.setColour(juce::Colour(0xffe7af62));
         }
         g.drawFittedText(tagText, tagArea.toNearestInt(), juce::Justification::centredLeft, 1, 0.85f);
-        g.setFont(toolFont(juce::jmax(9.0f, h * 0.42f)).withExtraKerningFactor(0.03f));
-        g.setColour(juce::Colour(0xffffcf70));
-        g.drawFittedText(content.name, rest.toNearestInt(), juce::Justification::centredLeft, 1, 0.8f);
+        g.setFont(toolFont(h * 0.54f).withExtraKerningFactor(0.025f));
+        g.setColour(juce::Colour(0xffffd792));
+        g.drawFittedText(content.name, rest.toNearestInt(), juce::Justification::centredLeft, 1, 0.85f);
         if (hasKeyboardFocus(true))
             drawFocusRing(g, getLocalBounds().toFloat());
     }
@@ -459,7 +494,7 @@ void StudioToolbar::paint(juce::Graphics& g)
     // Etched dividers between the groups.
     const float sx = r.getWidth() / kDesignW;
     g.setColour(juce::Colour(0xffcdb878).withAlpha(0.28f));
-    for (float x : { 565.0f, 742.0f })
+    for (float x : { 516.0f, 592.0f, 681.0f })
         g.fillRect(x * sx, r.getHeight() * 0.22f, 1.0f, r.getHeight() * 0.56f);
 }
 

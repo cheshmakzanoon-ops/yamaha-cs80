@@ -446,11 +446,18 @@ async function main() {
   audio.addEventListener('error', ({ detail }) => { showError(detail); setEnabled(false); $('start-audio').textContent = 'Start audio'; });
   audio.addEventListener('warning', ({ detail }) => showError(detail));
   audio.addEventListener('meter', ({ detail }) => {
-    $('voice-count').textContent = `${detail.voices} voices`;
-    $('performance-readout').textContent = detail.peak > 0.00001 ? `Output ${Math.max(-96, 20 * Math.log10(detail.peak * audio.volume)).toFixed(1)} dBFS` : 'Ready to play';
+    $('voice-count').textContent = String(detail.voices);
+    const db = 20 * Math.log10(Math.max(1e-6, detail.peak * audio.volume));
+    $('meter').style.setProperty('--peak', Math.max(0, Math.min(100, (db + 60) / 0.6)) + '%');
+    $('performance-readout').textContent = db > -96 ? `Output ${db.toFixed(1)} dBFS` : 'Ready to play';
   });
   audio.addEventListener('status', ({ detail }) => {
     $('status-light').classList.toggle('active', detail === 'running');
+    if (detail !== 'running') {
+      $('meter').style.removeProperty('--peak');
+      $('voice-count').textContent = '0';
+      $('performance-readout').textContent = 'Start audio to play';
+    }
     $('audio-status').textContent = { loading: 'Loading the circuit engine…', running: 'Audio running', suspended: 'Audio paused', closed: 'Audio stopped' }[detail] || detail;
     if (!loading) $('start-audio').textContent = detail === 'running' ? 'Pause audio' : 'Start audio';
   });

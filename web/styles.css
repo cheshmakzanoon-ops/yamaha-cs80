@@ -389,3 +389,12 @@ kbd { padding: 2px 4px; border-radius: 3px; background: #47453f; font-size: 11px
   .keyboard .key.white:hover:not(.pressed) { filter: brightness(1.06); }
   .keyboard .key.black:hover:not(.pressed) { filter: brightness(1.38); }
 }
+.meter { flex: 1; max-width: 240px; height: 11px; margin-left: auto; position: relative; background: #0a0a0a; border: 1px solid black; box-shadow: 0 1px #fff2; }
+.meter::before {
+  content: ""; position: absolute; inset: 1px;
+  background: linear-gradient(90deg,transparent var(--peak, 0%),#0a0a0ad9 var(--peak, 0%)),
+    repeating-linear-gradient(90deg,#449d68, #86d58c 62%, #f6c967 82%, #ed7445 96%);
+  mask-image: repeating-linear-gradient(90deg, black 0 3.1%, transparent 3.1% 4%);
+}
+.performance-readout { text-align: right; margin: 0; min-width: 101px; }
+@media (max-width: 420px) { .meter { display: none; } .performance-readout { margin-left: auto; } }

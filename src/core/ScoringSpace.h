@@ -81,6 +81,24 @@ inline void space(FactoryPreset& preset)
             // Protect the centre image of the bowed ranks and vowels.
             if (model == ExtModel::dimChorus) { mix *= 0.68f; b *= 0.79f; }
         }
+
+        if (role("pulses-ostinatos"))
+        {
+            // Keep clocked subdivisions readable behind the dry pulse.
+            const bool bounce = has("Echo") || has("Sonar") || has("Glass");
+            if (model == ExtModel::pingPong)
+            {
+                mix *= bounce ? 1.08f : 0.81f;
+                b *= bounce ? 0.97f : 0.74f;
+                c *= bounce ? 0.96f : 0.81f;
+            }
+            if (model == ExtModel::hall)
+            {
+                a *= bounce ? 0.95f : 0.71f;
+                mix *= bounce ? 0.88f : 0.65f;
+                d = bounce ? 0.24f : 0.13f;
+            }
+        }
     }
 }
 } // namespace cs80::concert
