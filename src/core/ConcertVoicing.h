@@ -248,5 +248,29 @@ inline void voice(FactoryPreset& preset)
         high.colour(0, cool ? 1.16f : has("Noir") || has("Velvet") ? 0.76f : 0.94f);
         high.scale(CP_afterBrill, 1.14f);
     }
+
+    if (family == "Polysynth")
+    {
+        const bool shortNote = has("Stab") || has("Pluck");
+        const bool sweep = has("Swell") || has("Sweep");
+        low.scale(CP_vA, shortNote ? 0.74f : sweep ? 1.14f : 0.9f);
+        high.scale(CP_vA, sweep ? 1.21f : 0.9f);
+        high.scale(CP_fD, shortNote ? 0.73f : 1.16f);
+        high.scale(CP_vR, shortNote ? 0.74f : 0.85f);
+        high.colour(0, has("Bright") ? 1.18f : has("Dark") ? 0.78f : 1.08f);
+    }
+    if (family == "Sequences")
+    {
+        // Preserve the resonant bell rank, but leave air before each
+        // sequenced front. Never change tempo or the order of notes.
+        const float step = 1.0f / std::max(0.25f, p[P_arpRate]);
+        for (Rank rank : {low, high})
+        {
+            if (!rank.ch && rank.model() == body::bell) continue;
+            rank.scale(CP_vA, rank.ch ? 0.78f : 0.89f);
+            rank.scale(CP_fD, rank.ch ? 0.8f : 0.94f);
+            rank.set(chParam(rank.ch, CP_vR), std::min(rank[CP_vR] * 0.92f, step * (rank.ch ? 0.16f : 0.23f)));
+        }
+    }
 }
 } // namespace cs80::concert
