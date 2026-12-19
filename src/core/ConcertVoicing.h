@@ -182,5 +182,18 @@ inline void voice(FactoryPreset& preset)
         high.scale(CP_vD, shortRing ? 0.70f : 0.89f);
         high.scale(CP_vR, large ? 1.08f : 0.86f);
     }
+
+    if (family == "Organ")
+    {
+        // Different pipe lengths speak at different rates. Combo and
+        // percussion registrations should still respond like contacts.
+        const bool pipes = has("Pipe") || has("Church") || has("Chapel");
+        const bool contact = has("Percussive") || has("Combo");
+        low.scale(CP_vA, pipes ? 1.22f : contact ? 0.76f : 1.09f);
+        high.scale(CP_vA, pipes ? 0.82f : contact ? 0.88f : 0.92f);
+        high.scale(CP_vD, contact ? 0.77f : 1.0f);
+        high.scale(CP_vR, pipes ? 1.15f : 0.85f);
+        high.colour(has("Flute") || has("Mellow") ? -0.035f : 0.055f, contact ? 1.18f : 1.05f);
+    }
 }
 } // namespace cs80::concert

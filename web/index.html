@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171b1b">
   <meta name="description" content="Play the CS-80 Reference synthesizer in your browser. The original C++ circuit engine, 1,023 factory sounds, expressive MIDI, and cinematic effects.">
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
   <title>CS-80 Reference · Browser Instrument</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -17,13 +18,13 @@
         <div class="top-bar">
           <div class="instrument-identity"><span class="model-name">CS-80</span><span class="model-subtitle">POLYPHONIC SYNTHESIZER</span></div>
           <div class="program">
-            <button id="previous" class="button" aria-label="Previous sound">◀</button>
+            <button id="previous" class="button" aria-label="Previous sound">◀︎</button>
             <button id="open-library" class="glass" aria-haspopup="dialog" title="Browse sound library">
               <span class="display-caption"><span id="preset-number"></span> <span id="bank"></span></span>
               <span id="preset-name">Loading sounds…</span>
               <span class="browse">Library</span>
             </button>
-            <button id="next" class="button" aria-label="Next sound">▶</button>
+            <button id="next" class="button" aria-label="Next sound">▶︎</button>
           </div>
           <div class="transport">
             <button id="start-audio" class="button primary start-button" type="button">Start audio</button>
@@ -53,11 +54,12 @@
               <button id="tab-all" class="panel-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-all" data-tab="all" tabindex="-1">All controls</button>
               <button id="tab-help" class="panel-tab help-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-help" data-tab="help" tabindex="-1">Guide</button>
             </div>
-
--pressed="false">Play phrase</button>
-          </div>
-          <div class="connection-state"><span class="status-light" id="status-light" aria-hidden="true"></span><span id="audio-status" role="status" aria-live="polite">Audio off</span></div>
-          <div class="top-actions"><button id="midi-connect" class="button quiet" type="button">MIDI</button><button id="panic" class="button panic-button" type="button" title="            </div>
+              <div class="connection-state"><span class="status-light" id="status-light" aria-hidden="true"></span><span id="audio-status" role="status" aria-live="polite">Audio off</span></div>
+              <div class="top-actions">
+                <button id="midi-connect" class="button quiet" type="button">MIDI</button>
+                <button id="panic" class="button panic-button" type="button" title="Stop all notes and clear effects">Panic</button>
+              </div>
+            </div>
             <section id="panel-performance" class="tab-panel" role="tabpanel" aria-labelledby="tab-performance">
               <div id="controls-performance"></div>
             </section>
@@ -90,13 +92,13 @@
         </div>
 
         <div class="performance-strip">
-          <div class="keyboard-heading"><h2>Keyboard</h2><span>Click, touch, or use your computer keys</span></div>
+          <div class="insignia"><span class="badge">YAMAHA</span></div>
           <div class="octave-control"><span class="small-label">OCTAVE</span><div class="stepper"><button id="octave-down" type="button" aria-label="Lower keyboard by one octave">−</button><output id="octave-value" aria-live="polite">3</output><button id="octave-up" type="button" aria-label="Raise keyboard by one octave">+</button></div></div>
           <label class="output-control" for="output-gain"><span class="small-label">OUTPUT <output id="output-gain-value" for="output-gain">70%</output></span><input id="output-gain" type="range" min="0" max="100" step="1" value="70" aria-label="Output volume"></label>
         </div>
         <div id="keyboard-navigation" class="keyboard-navigation" aria-label="Keyboard view" hidden><button id="keyboard-view-lower" type="button" aria-controls="keyboard">← Show lower keys</button><button id="keyboard-view-higher" type="button" aria-controls="keyboard">Show higher keys →</button></div>
         <div class="keyboard-bed"><div id="keyboard" class="keyboard" aria-label="Playable piano keyboard"></div></div>
-        <div class="instrument-footer"><span>Polyphonic circuit synthesizer</span><span class="footer-center">CS-80 REFERENCE</span><span>Built for listening</span></div>
+        <div class="instrument-footer" aria-hidden="true"></div>
       </div>
     </section>
 
