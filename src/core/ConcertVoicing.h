@@ -158,5 +158,17 @@ inline void voice(FactoryPreset& preset)
         high.scale(CP_vD, muted ? 0.68f : 0.86f);
         high.scale(CP_vR, open ? 1.11f : 0.76f);
     }
+
+    if ((family == "Bells" || family == "Keys") && low.model() >= body::vibes)
+    {
+        const bool wood = low.model() == body::marimba;
+        const bool hard = p[P_body1Variant] == body::xylophone || has("Glock") || has("Toy");
+        const bool shell = p[P_body1Variant] == body::steelpan;
+        low.colour(hard ? 0.06f : wood ? -0.07f : -0.04f, wood ? 0.92f : 1.07f);
+        low.loss(hard ? 0.87f : wood ? 0.93f : 1.12f);
+        high.loss(shell ? 1.12f : hard ? 0.82f : 0.9f);
+        high.scale(CP_vD, hard ? 0.71f : 0.86f);
+        high.scale(CP_vR, wood ? 0.68f : 0.87f);
+    }
 }
 } // namespace cs80::concert

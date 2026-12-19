@@ -27,7 +27,7 @@ function node(parent, tag, className, text) {
   return element;
 }
 
-export function buildPanel(metadata, createControl) {
+export function buildPanel(metadata, createControl, select) {
   const panel = document.getElementById('controls-performance');
   const byId = new Map(metadata.params.map((d) => [d.id, d]));
   function group(row, title, items, prefix = '') {
@@ -56,4 +56,35 @@ export function buildPanel(metadata, createControl) {
     node(row, 'span', 'numeral', ch === 1 ? 'I' : 'II');
     for (const [title, items] of sections) group(row, title, items, 'ch' + ch + '_');
   }
+
+  const deck = node(panel, 'div', 'rank deck');
+  group(deck, 'Mix & tone', [
+    ['mix', 'I / II', 'red'], ['detune', 'Detune'], ['brilliance', 'Brill', 'green'], ['resonance', 'Res', 'red'],
+  ]);
+  const selector = node(deck, 'section', 'selector');
+  node(selector, 'h3', 'rule', 'Tone selector');
+  const keys = node(selector, 'div', 'tone-keys');
+  for (const ch of [0, 1]) {
+    const row = node(keys, 'div', 'tone-row');
+    node(row, 'span', 'tone-row-label', ch ? 'II' : 'I');
+    for (let column = 0; column < 11; column++) {
+      // Host addresses 0..21 interleave the original selector rows.
+      const index = column * 2 + ch;
+      const tone = metadata.presets[index];
+      const caption = tone.name.split(': ').pop();
+      const colour = ['straw','straw','rose',ch ? 'rose' : 'grey','straw','straw','straw','grey','jade','jade','jade'][column];
+      const key = node(row, 'button', 'tone ' + colour);
+      const parts = caption.split(/ (?=\d$)/);
+      node(key, 'span', '', parts[0].replace('Clavichord', 'Clavi').replace('Harpsichord', 'Harpsi'));
+      if (parts[1]) node(key, 'span', '', parts[1]);
+      key.type = 'button';
+      key.title = 'Recall ' + tone.name;
+      key.setAttribute('aria-label', key.title);
+      key.dataset.tone = index;
+      key.addEventListener('click', () => select(index));
+    }
+  }
+  group(deck, 'Expression', [
+    ['portamento', 'Glide'], ['master_sustain', 'Sustain', 'yellow'], ['chorus_depth', 'Chorus', 'green'], ['fx_master_wet', 'FX wet'],
+  ]);
 }

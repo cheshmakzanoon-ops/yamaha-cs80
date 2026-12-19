@@ -34,6 +34,8 @@ function describePreset(index) {
     activeButton.classList.toggle('active', true);
     activeButton.setAttribute('aria-pressed', 'true');
   }
+  for (const key of document.querySelectorAll('[data-tone]'))
+    key.setAttribute('aria-pressed', String(Number(key.dataset.tone) === index));
   const preset = metadata?.presets[index];
   if (!preset) {
     $('bank').textContent = 'User patch';
@@ -158,7 +160,7 @@ function controlFor(definition, prefix) {
 }
 
 function renderControls() {
-  buildPanel(metadata, controlFor);
+  buildPanel(metadata, controlFor, choosePreset);
   for (const kind of ['sound', 'effects', 'all']) {
     const container = $(`controls-${kind}`);
     const groups = new Map();
