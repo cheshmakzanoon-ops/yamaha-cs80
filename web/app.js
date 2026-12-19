@@ -31,10 +31,8 @@ function describePreset(index) {
     activeButton = presetButtons.get(index);
   }
   if (activeButton) {
-    const button = activeButton;
-    const selected = Number(button.dataset.preset) === index;
-    button.classList.toggle('active', selected);
-    button.setAttribute('aria-pressed', String(selected));
+    activeButton.classList.toggle('active', true);
+    activeButton.setAttribute('aria-pressed', 'true');
   }
   const preset = metadata?.presets[index];
   if (!preset) {
@@ -45,6 +43,7 @@ function describePreset(index) {
     return;
   }
   $('preset-name').textContent = preset.name + (state?.modified && state.preset === index ? ' · edited' : '');
+  if (!audio.ready && preset.panel && !state) displayValues(preset.panel);
   $('bank').textContent = [preset.library, preset.category].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('  /  ');
   $('preset-description').textContent = preset.description;
   $('preset-number').textContent = String(index + 1).padStart(4, '0');
@@ -54,17 +53,21 @@ function updateState(next) {
   if (!next) return;
   state = next;
   selectedPreset = next.preset;
+  displayValues(next.values);
+  describePreset(selectedPreset);
+  updateModelLabels();
+  studio?.update(next);
+}
+
+function displayValues(values) {
   for (const definition of metadata.params) {
     for (const control of controls.get(definition.index) || []) {
-      const value = next.values[definition.index];
+      const value = values[definition.index];
       if (control.input.type === 'range') { control.input.value = toSlider(value, definition); control.input.setAttribute('aria-valuetext', formatValue(value, definition)); }
       else control.input.value = String(Math.round(value));
       control.output.textContent = formatValue(value, definition);
     }
   }
-  describePreset(selectedPreset);
-  updateModelLabels();
-  studio?.update(next);
 }
 
 function updateModelLabels() {

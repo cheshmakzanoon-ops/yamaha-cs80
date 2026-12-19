@@ -23,6 +23,8 @@ int cs80_web_active_voices(void);
 int cs80_web_latency_samples(void);
 
 // Metadata is built once, outside rendering; it is available before init.
+// Immutable host-indexed factory card for the offline catalog exporter.
+const float* cs80_web_factory_values(int index);
 const char* cs80_web_metadata(void);
 const float* cs80_web_params(void);
 float cs80_web_get_param(int index);

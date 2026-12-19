@@ -145,5 +145,18 @@ inline void voice(FactoryPreset& preset)
         high.scale(CP_vD, reed ? 1.11f : 0.8f);
         high.scale(CP_vR, 0.86f);
     }
+
+    if (family == "Plucked" || (family == "Keys" && low.model() >= body::clav && low.model() <= body::steel))
+    {
+        const bool muted = has("Muted") || has("Lute") || has("Funky") || has("Banjo");
+        const bool open = name == "Harp" || has("Dulcimer") || has("Drone") || name == "Zither";
+        const bool soft = low.model() == body::nylon || has("Kalimba");
+        low.loss(muted ? 0.75f : open ? 1.16f : soft ? 1.08f : 0.97f);
+        low.colour(soft || muted ? -0.055f : 0.025f, muted ? 0.72f : 0.98f);
+        high.colour(soft ? -0.02f : 0.055f, 1.08f);
+        high.loss(name == "Koto" ? 1.08f : 0.81f);
+        high.scale(CP_vD, muted ? 0.68f : 0.86f);
+        high.scale(CP_vR, open ? 1.11f : 0.76f);
+    }
 }
 } // namespace cs80::concert
