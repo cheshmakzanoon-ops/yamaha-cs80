@@ -33,6 +33,7 @@ export function buildPanel(metadata, createControl, select) {
   function group(row, title, items, prefix = '') {
     const section = node(row, 'section', 'bank');
     section.style.flex = items.length;
+    section.dataset.section = title.toLowerCase();
     node(section, 'h3', 'rule', title);
     const strip = node(section, 'div', 'faders');
     for (const [id, caption, colour = 'ivory'] of items) {
@@ -60,6 +61,19 @@ export function buildPanel(metadata, createControl, select) {
     }
   }
 
+  // On narrow panels keep both ranks aligned. A section change never
+  // rebuilds controls, so held notes and edits survive the switch.
+  const sectionsNav = node(panel, 'div', 'mobile-banks');
+  const views = ['VCO', 'VCF', 'VCA', 'Touch', 'Tones'];
+  for (const view of views) {
+    const button = node(sectionsNav, 'button', 'button', view);
+    button.setAttribute('aria-pressed', String(view === 'VCO'));
+    button.addEventListener('click', () => {
+      panel.dataset.view = view;
+      for (const item of sectionsNav.children) item.setAttribute('aria-pressed', String(item === button));
+    });
+  }
+  panel.dataset.view = 'VCO';
   for (const ch of [1, 2]) {
     const row = node(panel, 'div', 'rank');
     row.setAttribute('role', 'group');

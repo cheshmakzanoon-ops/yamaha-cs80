@@ -221,5 +221,18 @@ inline void voice(FactoryPreset& preset)
         high.scale(CP_vR, longNote ? 0.92f : 0.7f);
         high.colour(picked ? 0.06f : 0.025f, picked ? 1.13f : 0.94f);
     }
+
+    if (family == "Leads")
+    {
+        const bool pressure = name == "Pressure Lead" || name == "Electric Leads 136";
+        const bool lyrical = has("Glide") || has("Ribbon") || has("Soft") || has("Sine");
+        // No fixed-level floor on the two pressure-only voices.
+        low.scale(CP_vA, lyrical ? 1.24f : 0.86f);
+        low.scale(CP_vR, pressure ? 0.8f : lyrical ? 1.08f : 0.85f);
+        high.scale(CP_vR, pressure ? 0.74f : 0.81f);
+        low.scale(CP_afterBrill, pressure ? 1.28f : 1.09f);
+        high.scale(CP_fD, lyrical ? 1.18f : 0.78f);
+        high.colour(lyrical ? -0.04f : 0.04f, lyrical ? 0.86f : 1.12f);
+    }
 }
 } // namespace cs80::concert

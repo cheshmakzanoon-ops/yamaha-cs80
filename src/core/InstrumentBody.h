@@ -124,7 +124,8 @@ public:
         damperSeconds = -1.0;
         pickupReleaseLoss = pickupReleaseTarget = 1.0;
         released = damperMoving = damperRetarget = damperGeometryReady = false;
-        liveEffort = motionTarget = motionLow = motionSmooth = 0.0;
+        attackSpectrum = {};
+        liveEffort = settledEffort = motionTarget = motionLow = motionSmooth = 0.0;
         motionCountdown = 0;
         expressive = false;
         transientControls = false;
@@ -199,6 +200,7 @@ public:
         hitCoefficient = std::exp(-1.0 / (sampleRate * hitSeconds()));
         hitEnvelope = 1.0;
         configureExcitation();
+        configureAttackSpectrum();
         if (model == piano)
             pianoHammer.noteOn(sampleRate, outputRate, keyHz, strike, bodySize);
 
@@ -377,7 +379,25 @@ private:
         unsigned int pickupPower = 0; // EP harmonic index; zero for mechanical modes.
     };
 
+    // A short change in source spectrum, independent of the rank's amplitude
+    // contour. x falls from one to zero. The edge is immediate, while the
+    // second term peaks at x = 1/2 as a reed, jet or bow begins to speak.
+    // Share the pole across all modes and use their existing gain ramps.
+    struct AttackSpectrum
+    {
+        double x = 0.0, loss = 0.0, edge = 0.0, swell = 0.0;
+
+        double advance() noexcept
+        {
+            if (x == 0.0) return 0.0;
+            x *= loss;
+            if (x < 1.0e-8) x = 0.0;
+            return x * (edge + 4.0 * swell * (1.0 - x));
+        }
+    };
+
     std::array<Mode, maximumModes> modes {};
+    AttackSpectrum attackSpectrum;
     PianoHammer pianoHammer;
     // Keep immutable damper geometry outside Mode so the audio oscillator
     // loop retains its existing storage stride. Filled on first release.
@@ -394,7 +414,7 @@ private:
     double damperStrength = 0.0, damperSmoothing = 0.0, damperSeconds = -1.0;
     double pickupReleaseLoss = 1.0, pickupReleaseTarget = 1.0;
     double clarinetRegister = 0.0, bowedMiddleScale = 1.0, bowedBridgeScale = 1.0;
-    double liveEffort = 0.0, effortCoefficient = 0.014;
+    double liveEffort = 0.0, settledEffort = 0.0, effortCoefficient = 0.014;
     double motionTarget = 0.0, motionLow = 0.0, motionSmooth = 0.0, motionCoefficient = 0.001;
     double lastFrequency = -1.0, lastColour = -1.0;
     double onsetMissing = 1.0, onsetCoefficient = 0.98;
@@ -474,6 +494,53 @@ private:
         return std::clamp(std::pow(keyHz / 261.625565, exponent), 0.55, 2.4);
     }
 
+    void configureAttackSpectrum() noexcept
+    {
+        // Authored times in seconds. A soft breath takes longer to establish
+        // its upper harmonics. A firm tongue or bow can briefly exceed the
+        // settled brightness. Capture this gesture once, even during bends.
+        const auto shape = [this](double seconds, double edge, double swell = 0.0)
+        {
+            const double duration = seconds * contactVariation / registerLossScale(0.16);
+            attackSpectrum = {1.0, std::exp(-controlPeriod / (sampleRate * duration)), edge, swell};
+        };
+        if (expressive)
+        {
+            const double time = 1.25 - 0.45 * strike;
+            switch (model)
+            {
+                case bowed:    shape(0.075 * time, 0.46 * strike - 0.24, 0.16 * strike); break;
+                case flute:    shape(0.058 * time, -0.32, 0.30 * strike); break;
+                case clarinet: shape(0.044 * time, -0.14, 0.23 * strike); break;
+                case oboe:     shape(0.041 * time, -0.08, 0.28 * strike); break;
+                case bassoon:  shape(0.063 * time, -0.18, 0.26 * strike); break;
+                case brass:    shape(0.085 * time, -0.30, 0.44 * strike * strike); break;
+                case organ:    shape(0.085 * time, -0.28, 0.12 * strike); break; // Voiced vowels only.
+                default: break;
+            }
+            return;
+        }
+
+        // Quills, fingers and mallets release their upper energy promptly.
+        // A firmer contact is shorter and has a brighter edge. Monotone
+        // strike weights and the full-strike denominator still bound every
+        // mode. Leave the pickup excursion and the gong's delayed modes alone.
+        if (model == piano)
+            shape(0.028, 0.30 * strike - 0.11);
+        else if (model >= clav && model <= bass)
+        {
+            const bool finger = model == nylon || model == bass;
+            shape(finger ? 0.031 : 0.022, model == harpsichord ? 0.24 : 0.58 * strike - 0.20);
+            contactVariation *= (finger ? 1.95 - 1.20 * strike : 1.35 - 0.72 * strike);
+        }
+        else if ((model >= bell && material != gong) || material == kalimba)
+        {
+            const bool hard = variant == xylophone || material == musicBox || material == agogo;
+            shape(hard ? 0.014 : 0.032, 0.50 * strike - 0.16);
+            contactVariation *= (hard ? 1.10 - 0.40 * strike : 1.75 - 1.00 * strike);
+        }
+    }
+
     double hitSeconds() const noexcept
     {
         switch (material)
@@ -506,7 +573,6 @@ private:
     {
         switch (material)
         {
-            case tubular: hitAmount = 0.006 + 0.009 * strike; return;
             case gong: hitAmount = 0.004 + 0.013 * strike * strike; return;
             case temple: hitAmount = 0.003 + 0.005 * strike; return;
             case agogo: hitAmount = 0.010 + 0.013 * strike; return;
@@ -549,6 +615,7 @@ private:
             case oboe: case bassoon: airAmount = 0.0024 + 0.0010 * strike; hitAmount = 0.0045 + 0.005 * strike; break;
             case brass: airAmount = 0.0020 + 0.0010 * strike; hitAmount = 0.008 + 0.013 * strike; break;
             case organ: break;
+            case bell: hitAmount = material == tubular ? 0.006 + 0.009 * strike : 0.004 + 0.006 * strike; break;
             case marimba: hitAmount = 0.010 + 0.008 * strike; break;
             default: hitAmount = 0.004 + 0.006 * strike; break;
         }
@@ -1444,6 +1511,10 @@ private:
             // afterBrill amount. Smooth exactly that amount: never read raw
             // MIDI pressure or create an independent aftertouch route here.
             liveEffort += effortCoefficient * (finiteClamp(pressure, 0.0, 1.0, 0.0) - liveEffort);
+            // A renewed accent can briefly reopen the spectrum on a held
+            // note. The difference vanishes at constant pressure and uses
+            // only the rank-authorized effort, without retriggering a note.
+            settledEffort += effortCoefficient * (liveEffort - settledEffort);
             if (--motionCountdown <= 0)
             {
                 motionTarget = randomMotion();
@@ -1463,8 +1534,9 @@ private:
                                     : model == oboe || model == bassoon ? 0.34
                                     : model == bowed ? 0.28
                                     : model == flute || model == clarinet ? 0.24 : 0.0;
+        const double effort = liveEffort + 0.48 * (liveEffort - settledEffort);
         const double colour = std::clamp(finiteClamp(brightness, 0.0, 1.0, initialColour)
-                            + pressureColour * liveEffort + motion, 0.0, 1.0);
+                            + pressureColour * effort + motion + attackSpectrum.advance(), 0.0, 1.0);
         const bool pitchChanged = frequency != lastFrequency;
         const bool colourChanged = colour != lastColour;
         const bool evolving = transientControls;

@@ -444,6 +444,34 @@ void brightnessAndTouch()
     }
 }
 
+void articulationSpectrum()
+{
+    // Compare partial ratios at fixed brightness and seed. Subtract the
+    // settled ratio separately for each touch so neither static brightness
+    // nor a common gain change can account for the attack.
+    for (double hostRate : {44100.0, 48000.0, 96000.0})
+        for (int model : {flute, steel, vibes})
+        {
+            const double pitch = hz(60);
+            const double upper = model == flute ? 3.0 : model == steel ? 6.0 : 4.0;
+            const auto change = [&](float velocity)
+            {
+                const auto audio = render(model, 60, 0.46, velocity, 0.55f, 1.0f, hostRate);
+                const Spectrum early(audio, model == flute ? 0.055 : 0.005,
+                                            model == flute ? 0.080 : 0.030);
+                const Spectrum held(audio, 0.38, 0.44);
+                return relativeDb(early.tone(upper * pitch), early.tone(pitch))
+                     - relativeDb(held.tone(upper * pitch), held.tone(pitch));
+            };
+            const double soft = change(0.20f), firm = change(0.95f);
+            if (model == flute)
+                check(soft < -0.2 && firm > 0.5, "Flute: only a firm breath opens beyond its settled spectrum");
+            else
+                check(firm - soft > 0.5, std::string(name(model)) + ": firm contact adds a short-lived upper accent");
+            std::printf("ATTACK SPECTRUM %-20s host %.0f soft %+.3f dB firm %+.3f dB\n", name(model), hostRate, soft, firm);
+        }
+}
+
 void sustainedEffortAndOnset()
 {
     struct Case { int model, upper; };
@@ -748,6 +776,7 @@ int main()
     struckRegisterAndExcitation();
     pianoFractionalRegisterContinuity();
     brightnessAndTouch();
+    articulationSpectrum();
     sustainedEffortAndOnset();
     sustainedSizeAndRegisters();
     sustainedLiveExpression();
