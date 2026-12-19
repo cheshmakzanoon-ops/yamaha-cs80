@@ -134,5 +134,16 @@ inline void voice(FactoryPreset& preset)
         high.colour(felt ? -0.10f : 0.04f, felt ? 0.8f : 1.1f);
         high.scale(CP_vR, 0.79f);
     }
+
+    if (family == "Keys" && (low.model() == body::tine || low.model() == body::reed))
+    {
+        const bool reed = low.model() == body::reed;
+        low.colour(reed ? 0.045f : -0.055f, 0.94f);
+        low.loss(reed ? 0.94f : 1.09f);
+        high.colour(reed ? -0.035f : 0.065f, 1.06f);
+        high.loss(reed ? 1.14f : 0.80f);
+        high.scale(CP_vD, reed ? 1.11f : 0.8f);
+        high.scale(CP_vR, 0.86f);
+    }
 }
 } // namespace cs80::concert

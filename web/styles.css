@@ -130,3 +130,33 @@ select, #preset-search { width: 100%; min-height: 38px; background: #151413; pad
 .lever { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; position: relative; gap: 5px; }
 .lever label { font: clamp(10px,.83vw,15px)/1 var(--print); color: var(--cream); letter-spacing: .04em; white-space: nowrap; }
 .lever output { text-align: center; white-space: nowrap; text-transform: none; font: clamp(10px,.74vw,13px)/1 var(--print); color: #e1d5b9; }
+.lever {
+  --travel: clamp(75px, 6.25vw, 110px);
+  --cap: clamp(20px, 1.95vw, 34px);
+  --dye: #d9d5c8;
+  --mould: linear-gradient(90deg,#fffa,transparent 6%,transparent 83%,#0004 92%,#0008),
+    linear-gradient(#fffb, #fff3 13%, transparent 25%, #0003 38%, #000c 42% 48%, #fffc 50% 53%, transparent 55%, #0002 69%, #0008 72%, #0005 79%, #0008), var(--dye);
+  --shade: inset 0 0 0 1px #0007, 0 1px #000b, 1px 3px 3px #080707bf, 4px 7px 5px #08070766;
+}
+.lever.green { --dye: #44a973; }
+.lever.red { --dye: #d65872; }
+.lever.yellow { --dye: #f1ce57; }
+.lever.black { --dye: #484846; }
+.lever input[type=range] {
+  margin: 0; width: 100%; height: var(--travel); writing-mode: vertical-lr; direction: rtl;
+  touch-action: none; appearance: none; cursor: ns-resize; border: 0;
+  background:
+    linear-gradient(90deg, #0009, #060605 35% 75%, #44413a 95%, #9d9581) center / 7px 100% no-repeat,
+    repeating-linear-gradient(#d1bd908c 0 1px, transparent 1px 10%) center / 19px 85% no-repeat,
+    repeating-linear-gradient(#e8d9b6 0 1px, transparent 1px 49%) center / 25px 86% no-repeat;
+}
+.lever input:disabled { cursor: default; opacity: 1; }
+.lever input::-webkit-slider-thumb {
+  appearance: none; border: 0; border-radius: 3px; width: var(--cap); height: calc(.61 * var(--cap)); background: var(--mould); box-shadow: var(--shade);
+}
+.lever input::-moz-range-thumb {
+  border: 0; border-radius: 3px; width: var(--cap); height: calc(.61 * var(--cap)); background: var(--mould); box-shadow: var(--shade);
+}
+.lever:focus-within output, .lever:hover output { color: var(--amber-light); }
+.lever input:enabled:hover { filter: brightness(1.23); }
+.lever select { padding: 0; min-height: 29px; margin: auto; font: 11px var(--print); }
