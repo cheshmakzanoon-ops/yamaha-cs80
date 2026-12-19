@@ -99,6 +99,16 @@ inline void space(FactoryPreset& preset)
                 d = bounce ? 0.24f : 0.13f;
             }
         }
+
+        if (role("drones-subscapes") && model == ExtModel::hall)
+        {
+            const bool bell = has("Bell") || has("Tibetan");
+            const bool low = has("Sub") || has("Tectonic") || has("Abyss");
+            mix *= low ? 0.62f : bell ? 0.89f : 0.80f;
+            a *= low ? 0.76f : bell ? 0.91f : 0.97f;
+            c *= has("Mountain") ? 0.66f : low ? 0.84f : 0.93f;
+            d = bell ? 0.48f : 0.19f;
+        }
     }
 }
 } // namespace cs80::concert

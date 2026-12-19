@@ -16,6 +16,14 @@ let midiAccess;
 let studio;
 const controls = new Map();
 const presetButtons = new Map();
+const filmRoles = new Map([
+  ['brass-braams', 'Brass & braams'], ['pads-atmospheres', 'Pads & atmospheres'],
+  ['strings-choirs', 'Strings & choirs'], ['pulses-ostinatos', 'Pulses & ostinatos'],
+  ['drones-subscapes', 'Drones & subscapes'], ['leads-themes', 'Leads & themes'],
+  ['keys-plucks-bells', 'Keys, plucks & bells'], ['impacts-risers', 'Impacts & risers'],
+  ['scifi-noir', 'Sci-fi & noir'],
+]);
+const roleLabel = (preset) => filmRoles.get(preset.tags.find(tag => filmRoles.has(tag))) || preset.category;
 let activeButton;
 const pendingParameters = new Map();
 let parameterFrame = 0;
@@ -47,7 +55,7 @@ function describePreset(index) {
   }
   $('preset-name').textContent = preset.name + (state?.modified && state.preset === index ? ' · edited' : '');
   if (!audio.ready && preset.panel && !state) displayValues(preset.panel);
-  $('bank').textContent = [preset.library, preset.category].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('  /  ');
+  $('bank').textContent = [preset.library, roleLabel(preset)].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('  /  ');
   $('preset-description').textContent = preset.description;
   $('preset-number').textContent = String(index + 1).padStart(4, '0');
 }
@@ -212,7 +220,10 @@ function renderControls() {
 function filterPresets() {
   const query = $('preset-search').value.toLocaleLowerCase().trim();
   const category = $('category-filter').value;
-  const matches = metadata.presets.filter((preset) => (!category || preset.category === category) && (!query || `${preset.name} ${preset.description} ${preset.tags.join(' ')}`.toLocaleLowerCase().includes(query)));
+  const matches = metadata.presets.filter((preset) => {
+    const inGroup = !category || preset.category === category || (filmRoles.has(category) && preset.tags.includes(category));
+    return inGroup && (!query || [preset.name, roleLabel(preset), preset.description, ...preset.tags].join(' ').toLocaleLowerCase().includes(query));
+  });
   $('preset-count').textContent = `${matches.length.toLocaleString()} / ${metadata.presets.length.toLocaleString()} sounds`;
   const fragment = document.createDocumentFragment();
   presetButtons.clear();
@@ -230,7 +241,7 @@ function filterPresets() {
     name.textContent = preset.name;
     const categoryLabel = document.createElement('span');
     categoryLabel.className = 'preset-category';
-    categoryLabel.textContent = preset.category;
+    categoryLabel.textContent = roleLabel(preset);
     button.append(name, categoryLabel);
     button.addEventListener('click', () => {
       $('library').close();
@@ -407,6 +418,10 @@ async function main() {
   audio.sourceCommit = metadata.sourceCommit;
   selectedPreset = metadata.defaultPreset;
   for (const category of [...new Set(metadata.presets.map((preset) => preset.category))].sort()) $('category-filter').add(new Option(category, category));
+  const roles = document.createElement('optgroup');
+  roles.label = 'Film scoring roles';
+  for (const [tag, label] of filmRoles) roles.append(new Option(label, tag));
+  $('category-filter').append(roles);
   renderControls(); filterPresets(); describePreset(selectedPreset);
   studio = setupStudio({ audio, metadata, createControl: controlFor, showError });
   setupTabs();
