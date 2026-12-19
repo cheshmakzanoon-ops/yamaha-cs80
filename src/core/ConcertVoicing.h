@@ -279,11 +279,26 @@ inline void voice(FactoryPreset& preset)
     {
         const bool weather = has("Wind") || has("Surf") || has("Rain") || has("Breath");
         const bool shortNote = has("Clock") || has("Laser") || has("Blips") || has("Glitch");
-        low.scale(CP_vA, has("Thunder") ? 0.54f : weather ? 0.85f : 0.94f);
         low.scale(CP_vR, shortNote ? 0.72f : 1.06f);
-        high.scale(CP_vA, weather ? 1.31f : 0.84f);
-        high.scale(CP_vD, shortNote ? 0.8f : 1.1f);
-        high.scale(CP_vR, has("Thunder") ? 0.51f : 0.84f);
+        high.scale(CP_vR, name == "Thunder" ? 0.51f : 0.84f);
+        if (name == "Thunder")
+        {
+            // A short, bright crack leads the slower, darker roll.
+            low[CP_vA] = 0.155f;
+            low[CP_lpfCutoff] = 218.0f;
+            low[CP_vLevel] = 0.46f;
+            high.scale(CP_vA, 0.84f);
+            high[CP_vLevel] = 0.126f;
+            high[CP_vD] = 0.118f;
+        }
+        else
+        {
+            low.scale(CP_vA, weather ? 0.85f : 0.94f);
+            // Foam arrives after the swell but drains before the low wash.
+            high.scale(CP_vA, name == "Surf" ? 1.08f : weather ? 1.31f : 0.84f);
+            if (name == "Surf") high[CP_vD] = 2.65f;
+            else high.scale(CP_vD, shortNote ? 0.8f : 1.1f);
+        }
         high.colour(0.065f, has("Space") ? 0.76f : 1.11f);
     }
     // A dry take still benefits from the calibrated transparent preamp.

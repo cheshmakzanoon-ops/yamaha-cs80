@@ -50,7 +50,7 @@ the switch positions and the key fronts at [compact size](../tests/golden/main-1
 
 Revision **2026.12.19** keeps the order, names, categories and host addresses
 of 222 original, 301 curated and 500 Film Scoring programs. A comparison of
-the 228 stored parameters per program found 9,079 changed values across
+the 228 stored parameters per program found 9,082 changed values across
 1,021 programs. **Init Patch** and **Init Circuit** kept their previous values.
 Recalling a factory program uses the revised settings. The shared instrument
 body model also affects saved sounds that use those bodies.
