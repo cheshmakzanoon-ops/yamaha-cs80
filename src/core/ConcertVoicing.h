@@ -73,5 +73,28 @@ inline void voice(FactoryPreset& preset)
         support.colour(-0.06f, 0.83f);
         main.scale(CP_afterBrill, 1.12f);
     }
+
+    if (family == "Strings")
+    {
+        const bool shortBow = has("Spiccato") || has("Marcato") || has("Pizzicato");
+        const bool dark = has("Cello") || has("Dark") || has("Velvet");
+        if (has("Solo") || shortBow)
+        {
+            // Second rank is a brief bow catch or finger release.
+            high.scale(CP_vD, shortBow ? 0.75f : 0.84f);
+            high.loss(0.88f);
+            high.colour(0.05f, 1.11f);
+            low.scale(CP_vR, shortBow ? 0.78f : 0.94f);
+        }
+        else
+        {
+            high.scale(CP_vA, has("Swell") ? 1.23f : 1.09f);
+            high.scale(CP_fA, 1.13f);
+            high.scale(CP_vR, 0.86f);
+            high.colour(dark ? -0.08f : 0.035f, dark ? 0.78f : 1.06f);
+        }
+        low.colour(dark ? -0.045f : -0.02f, 0.94f);
+        low.scale(CP_afterBrill, 1.16f);
+    }
 }
 } // namespace cs80::concert

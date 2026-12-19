@@ -17,11 +17,9 @@
         <div class="top-bar">
           <div class="instrument-identity"><span class="model-name">CS-80</span><span class="model-subtitle">POLYPHONIC SYNTHESIZER</span></div>
           <div class="transport">
-            <button id="start-audio" class="button primary start-button" type="button"><span class="power-symbol" aria-hidden="true">⏻</span> Start audio</button>
+            <button id="start-audio" class="button primary start-button" type="button">Start audio</button>
             <button id="demo" class="button" type="button" aria-pressed="false">Play phrase</button>
           </div>
-          <div class="connection-state"><span class="status-light" id="status-light" aria-hidden="true"></span><span id="audio-status" role="status" aria-live="polite">Audio off</span></div>
-          <div class="top-actions"><button id="midi-connect" class="button quiet" type="button">Connect MIDI</button><button id="panic" class="button panic-button" type="button" title="Stop all notes and clear effects">Panic</button></div>
         </div>
 
         <div id="error-message" class="error-message" role="alert" hidden></div>
@@ -42,14 +40,19 @@
               <div class="display-decoration" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
             </div>
 
+            <div class="strip">
             <div class="panel-tabs" role="tablist" aria-label="Synthesizer sections">
-              <button id="tab-performance" class="panel-tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-performance" data-tab="performance">Perform</button>
-              <button id="tab-sound" class="panel-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-sound" data-tab="sound" tabindex="-1">Sound</button>
+              <button id="tab-performance" class="panel-tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-performance" data-tab="performance">Panel</button>
+              <button id="tab-sound" class="panel-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-sound" data-tab="sound" tabindex="-1">Layers</button>
               <button id="tab-effects" class="panel-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-effects" data-tab="effects" tabindex="-1">Effects</button>
               <button id="tab-all" class="panel-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-all" data-tab="all" tabindex="-1">All controls</button>
               <button id="tab-help" class="panel-tab help-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-help" data-tab="help" tabindex="-1">Guide</button>
             </div>
 
+-pressed="false">Play phrase</button>
+          </div>
+          <div class="connection-state"><span class="status-light" id="status-light" aria-hidden="true"></span><span id="audio-status" role="status" aria-live="polite">Audio off</span></div>
+          <div class="top-actions"><button id="midi-connect" class="button quiet" type="button">MIDI</button><button id="panic" class="button panic-button" type="button" title="            </div>
             <section id="panel-performance" class="tab-panel" role="tabpanel" aria-labelledby="tab-performance">
               <div class="panel-heading"><h3>Make it move</h3><p>Shape the tone and expression as you play.</p></div>
               <div id="controls-performance" class="control-grid"></div>
@@ -71,7 +74,7 @@
               <div class="help-grid">
                 <article><h4>Start with a sound</h4><p>Select a preset from the library, then press <strong>Start audio</strong>. Use <strong>Play phrase</strong> to hear the selected sound.</p></article>
                 <article><h4>Use your keys</h4><p>Play with the onscreen keyboard or your computer keyboard. White notes use <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd>; black notes use <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd>.</p></article>
-                <article><h4>Bring a controller</h4><p>Press <strong>Connect MIDI</strong> to use a MIDI keyboard in a supporting browser. Note velocity, pitch bend, sustain, and aftertouch reach the synth engine.</p></article>
+                <article><h4>Bring a controller</h4><p>Press <strong>MIDI</strong> to use a MIDI keyboard in a supporting browser. Note velocity, pitch bend, sustain, and aftertouch reach the synth engine.</p></article>
                 <article><h4>Keep your patch</h4><p><strong>Save</strong> downloads your current browser patch. <strong>Open</strong> recalls it. Desktop plug-in state files use a different format.</p></article>
                 <article><h4>Find your balance</h4><p>This is the full circuit engine. Demanding sounds and high quality settings need more processing power. Use fewer simultaneous notes if your device struggles.</p></article>
                 <article><h4>A fresh start</h4><p><strong>Panic</strong> stops held notes and clears effect tails. Browsers may pause audio when a tab goes into the background; return here to resume.</p></article>
