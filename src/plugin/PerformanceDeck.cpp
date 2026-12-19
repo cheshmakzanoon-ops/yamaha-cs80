@@ -199,40 +199,49 @@ void PerformanceDeck::paintArt(juce::Graphics& g) const
     }
     PanelSection::paintArt(g);
     // Captions of the rear-panel switches: the footswitch jack column and the output-level switch.
-    art::legend(g, "FOOT SW", { 1428.0f, 731.0f, 60.0f, 12.0f }, spacedFont(8.5f, 0.06f), juce::Justification::centred,
+    art::legend(g, "FOOT SW", { 1428.0f, 731.0f, 60.0f, 12.0f }, spacedFont(12.0f, 0.06f), juce::Justification::centred,
                 juce::Colour(0xffcfc4a2), 0.5f);
-    art::legend(g, "OUTPUT", { 1488.0f, 689.0f, 60.0f, 12.0f }, spacedFont(8.5f, 0.06f), juce::Justification::centred,
+    art::legend(g, "OUTPUT", { 1488.0f, 689.0f, 60.0f, 12.0f }, spacedFont(12.0f, 0.06f), juce::Justification::centred,
                 juce::Colour(0xffcfc4a2), 0.5f);
 
     // centre: nameplate and the ribbon slot
     const auto np = geo::nameplate;
     ui::softShadow(g, np, 3.0f, 0.0f, 5.0f, 9.0f, 0.95f);
-    art::brushedMetal(g, np, 3.0f, -0.35f, 9);
-    // warm the metal toward brass-grey and pull its highlights down so it does not out-shout the controls
-    g.setColour(juce::Colour(0xff7a5a30).withAlpha(0.30f));
+    // Brushed champagne alloy. The bevel catches the key light on the top
+    // edge and the mounting screws sit in a dark countersink at either end.
+    art::brushedMetal(g, np, 3.0f, 0.30f, 9);
+    auto tint = art::hgrad(juce::Colour(0x96583720), juce::Colour(0x98523520), np);
+    tint.addColour(0.16, juce::Colour(0x65ffc878));
+    tint.addColour(0.34, juce::Colour(0x6ca88658));
+    tint.addColour(0.75, juce::Colour(0x65ffd88b));
+    g.setGradientFill(tint);
     g.fillRoundedRectangle(np, 3.0f);
-    g.setColour(art::black(0.16f));
-    g.fillRoundedRectangle(np, 3.0f);
-    g.setGradientFill(art::hgrad(art::black(0.30f), juce::Colours::transparentBlack, { np.getX(), np.getY(), 28.0f, 1.0f }));
-    g.fillRoundedRectangle(np.withWidth(28.0f), 3.0f);
-    g.setGradientFill(art::hgrad(juce::Colours::transparentBlack, art::black(0.30f), { np.getRight() - 28.0f, np.getY(), 28.0f, 1.0f }));
-    g.fillRoundedRectangle(np.withX(np.getRight() - 28.0f).withWidth(28.0f), 3.0f);
-    g.setColour(art::white(0.34f));
-    g.drawRoundedRectangle(np.reduced(1.3f), 2.5f, 0.9f);
-    g.setColour(art::black(0.8f));
-    g.drawRoundedRectangle(np, 3.0f, 1.0f);
-    for (float sx : { np.getX() + 13.0f, np.getRight() - 13.0f })
-        art::slotScrew(g, { sx, np.getCentreY() }, 4.4f, sx * 0.1f);
-    art::engraved(g, "YAMAHA", np.reduced(30.0f, 3.0f), spacedFont(25.0f, 0.34f, 0.95f));
-    art::legend(g, "POLYPHONIC", { np.getX() - 150.0f, np.getY() + 12.0f, 136.0f, 20.0f }, spacedFont(10.5f, 0.2f),
-                juce::Justification::centredRight, juce::Colour(0xffe6dcbc));
-    art::legend(g, "SYNTHESIZER", { np.getRight() + 14.0f, np.getY() + 12.0f, 136.0f, 20.0f }, spacedFont(10.5f, 0.2f),
-                juce::Justification::centredLeft, juce::Colour(0xffe6dcbc));
+    auto rim = art::vgrad(juce::Colour(0xfffff8dd), juce::Colour(0xff3e2f21), np);
+    rim.addColour(0.23, juce::Colour(0xffdbbf91));
+    rim.addColour(0.72, juce::Colour(0xff735638));
+    g.setGradientFill(rim);
+    g.drawRoundedRectangle(np.reduced(1.3f), 2.2f, 2.0f);
+    g.setColour(art::black(0.9f));
+    g.drawRoundedRectangle(np, 3.0f, 1.2f);
+    g.setColour(art::black(0.37f));
+    g.drawRoundedRectangle(np.reduced(3.0f), 1.5f, 0.8f);
+    for (float sx : { np.getX() + 16.0f, np.getRight() - 16.0f })
+    {
+        const auto well = juce::Rectangle<float>(14.0f, 14.0f).withCentre({ sx, np.getCentreY() });
+        g.setGradientFill(art::vgrad(art::black(0.84f), art::white(0.7f), well));
+        g.fillEllipse(well);
+        art::slotScrew(g, well.getCentre(), 5.0f, sx * 0.1f);
+    }
+    art::engraved(g, "YAMAHA", np.reduced(30.0f, 2.0f), spacedFont(32.0f, 0.20f, 1.68f));
+    art::legend(g, "POLYPHONIC", { np.getX() - 204.0f, np.getY(), 184.0f, np.getHeight() }, spacedFont(16.0f, 0.17f, 1.12f),
+                juce::Justification::centredRight, juce::Colour(0xffecd7ab));
+    art::legend(g, "SYNTHESIZER", { np.getRight() + 20.0f, np.getY(), 184.0f, np.getHeight() }, spacedFont(16.0f, 0.17f, 1.12f),
+                juce::Justification::centredLeft, juce::Colour(0xffecd7ab));
 
     // The ribbon's own caption: one bracket over the whole slot. (The scale along the ribbon is printed by the
     // ribbon component itself.)
     art::bracket(g, "RIBBON CONTROLLER", geo::ribbonRect.getX() + 2.0f, geo::ribbonRect.getY() - 11.0f,
-                 geo::ribbonRect.getWidth() - 4.0f, 4.0f, 9.5f);
+                 geo::ribbonRect.getWidth() - 4.0f, 4.0f, 13.0f);
     const auto slot = geo::ribbonRect.expanded(5.0f, 3.0f);
     art::ambient(g, slot, 5.0f, 9.0f, 0.55f);
     art::recessTray(g, slot, 5.0f, juce::Colour(0xff101010), juce::Colour(0xff070707), 8.0f, 0.8f);

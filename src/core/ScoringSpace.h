@@ -66,6 +66,21 @@ inline void space(FactoryPreset& preset)
                 d = close ? 0.12f : 0.44f;
             }
         }
+
+        if (role("strings-choirs"))
+        {
+            const bool close = has("Chamber") || has("Solo") || has("Adagio");
+            const bool singing = has("Choir") || has("Voice") || has("Angel");
+            if (model == ExtModel::hall)
+            {
+                mix *= close ? 0.71f : singing ? 0.89f : 0.87f;
+                a *= close ? 0.74f : 0.92f;
+                c *= singing ? 0.82f : 0.94f;
+                d = close ? 0.19f : singing ? 0.52f : 0.38f;
+            }
+            // Protect the centre image of the bowed ranks and vowels.
+            if (model == ExtModel::dimChorus) { mix *= 0.68f; b *= 0.79f; }
+        }
     }
 }
 } // namespace cs80::concert

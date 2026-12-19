@@ -375,3 +375,17 @@ kbd { padding: 2px 4px; border-radius: 3px; background: #47453f; font-size: 11px
   box-shadow: 1px 2px 3px #000;
 }
 .output-control input::-moz-range-thumb { width: 16px; height: 24px; background: linear-gradient(90deg,#65615b,#282624 42%,#ffcd76 43% 57%,#262522 59%,#686762); }
+.keyboard .key.black {
+  background: linear-gradient(95deg, transparent 25%, #ffffff0a 43%, transparent 55%),
+    linear-gradient(90deg,#101010,#353536 8%,#181819 20%,#101010 68%,#252527 84%,#0a0a0b 98%);
+}
+.keyboard .key.white { isolation: isolate; }
+.keyboard .key.white::after {
+  position: absolute; content: ""; inset: 0; pointer-events: none; z-index: -1;
+  background: linear-gradient(104deg,transparent 18%,#fff2 55%,transparent 61%) 0 0 / 100% 90% no-repeat;
+}
+.keyboard .key.white:nth-child(7n)::after { background-color: #76491808; }
+@media (hover:hover) {
+  .keyboard .key.white:hover:not(.pressed) { filter: brightness(1.06); }
+  .keyboard .key.black:hover:not(.pressed) { filter: brightness(1.38); }
+}
