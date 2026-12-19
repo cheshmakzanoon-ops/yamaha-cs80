@@ -2,6 +2,8 @@
 
 [Listen to the 64-second comparison](CS80-comparison.mp3?raw=true) · [Open the complete bank index](CS80-bank.csv) · [See the native instrument](../tests/golden/main-1600x1000.png)
 
+[Development handoff, test results and remaining work](CS80-HANDOFF.md)
+
 ![Browser panel while Brass Swell I is playing, with both ranks, the illuminated output meter, touch ribbon and five-octave keyboard](CS80-panel.png)
 
 ## Listen in pairs
