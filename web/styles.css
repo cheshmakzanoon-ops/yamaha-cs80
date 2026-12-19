@@ -32,3 +32,15 @@ a { color: inherit; text-underline-offset: 3px; }
 .page-footer { justify-content: space-between; margin: 20px var(--case) 0; font-size: 11px; color: #b3ada2; padding-block: 10px; }
 .page-footer p { margin: 0; }
 .error-message, .noscript { background: #4f271f; color: #ffdbbf; padding: 12px 20px; }
+@font-face { font-family: Barlow; src: url('./BarlowCondensed-SemiBold.ttf') format('truetype'); font-display: swap; }
+:root { --print: Barlow, "Arial Narrow", sans-serif; --mottle: url('./paint.svg'); }
+.instrument::before, .instrument::after {
+  content: ""; position: absolute; top: -3px; bottom: -3px; width: var(--case);
+  border-radius: 12px 4px 3px 7px;
+  background: linear-gradient(90deg,#140904b3,#ffc78740 9%,transparent 20%,#29160b30 75%,#160a04c9),
+    linear-gradient(#ffdaab69,transparent 2%,transparent 90%,#15060085), url('./grain.svg') 30% center / 154px 100%, #734229;
+  box-shadow: inset 1px 2px 1px #ffc28f75, inset -2px -2px 3px #160b06, 2px 5px 6px #000a; z-index: 2;
+}
+.instrument::before { left: 0; }
+.instrument::after { right: 0; transform: scaleX(-1); background-position: center,center,80% center; }
+.instrument-body { background: var(--mottle), linear-gradient(118deg, #262522, #141413 82%, #1a1918); box-shadow: inset 0 2px #fff4, inset 0 0 12px #000; }

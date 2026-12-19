@@ -60,5 +60,18 @@ inline void voice(FactoryPreset& preset)
         low.colour(0, 0.92f);
         high.colour(0, has("Noir") ? 0.90f : 1.09f);
     }
+
+    if (family == "Hardware Studies")
+    {
+        // Row II programs exchange the two cards. Keep the named instrument
+        // close to centre and trim the support on a hard strike.
+        const Rank main = has("Tone II:") ? high : low;
+        const Rank support = main.ch ? low : high;
+        main.scale(CP_pan, 0.62f);
+        support.scale(CP_initLevel, 0.86f);
+        support.scale(CP_vR, has("String") ? 1.12f : 0.82f);
+        support.colour(-0.06f, 0.83f);
+        main.scale(CP_afterBrill, 1.12f);
+    }
 }
 } // namespace cs80::concert

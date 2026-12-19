@@ -41,7 +41,7 @@ def git_text(*args: str) -> str:
 def source_fingerprint() -> str:
     """Identify the actual compilation/UI inputs, including uncommitted edits."""
     digest = hashlib.sha256()
-    paths = [ROOT / "scripts/build-web.py"]
+    paths = [ROOT / "scripts/build-web.py", *panel_fonts()]
     paths += [p for p in (ROOT / "src").rglob("*") if p.is_file() and p.suffix in {".h", ".hpp", ".cpp", ".inc"}]
     paths += [p for p in WEB.rglob("*") if p.is_file() and "dist" not in p.relative_to(WEB).parts
               and p.suffix in STATIC_SUFFIXES | {".h", ".cpp"}]
@@ -50,6 +50,11 @@ def source_fingerprint() -> str:
         digest.update(path.read_bytes())
         digest.update(b"\0")
     return digest.hexdigest()
+
+
+def panel_fonts() -> list[Path]:
+    directory = ROOT / "assets/fonts/barlow-condensed"
+    return [directory / name for name in ("BarlowCondensed-SemiBold.ttf", "OFL.txt")]
 
 
 def static_inputs() -> list[Path]:
@@ -122,6 +127,8 @@ def main() -> None:
         stage.mkdir()
         print(f"Building CS-80 source {commit[:12]} with {compiler_version}", flush=True)
         run([compiler, *flags, *CORE_SOURCES, "-o", str(stage / "cs80.js")])
+        for source in panel_fonts():
+            shutil.copy2(source, stage / source.name)
         for source in static_inputs():
             destination = stage / source.relative_to(WEB)
             destination.parent.mkdir(parents=True, exist_ok=True)
