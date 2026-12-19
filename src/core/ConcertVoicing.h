@@ -138,7 +138,7 @@ inline void voice(FactoryPreset& preset)
     if (family == "Keys" && (low.model() == body::tine || low.model() == body::reed))
     {
         const bool reed = low.model() == body::reed;
-        low.colour(reed ? 0.045f : -0.055f, 0.94f);
+        low.colour(reed ? 0.045f : name == "Electric Piano II" ? 0.0f : -0.055f, 0.94f);
         low.loss(reed ? 0.94f : 1.09f);
         high.colour(reed ? -0.035f : 0.065f, 1.06f);
         high.loss(reed ? 1.14f : 0.80f);

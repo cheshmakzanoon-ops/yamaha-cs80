@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FactoryPresets.h"
+#include "InstrumentBody.h"
 #include "CinematicFxModels.h"
 
 #include <algorithm>
@@ -138,6 +139,14 @@ inline void space(FactoryPreset& preset)
             }
             if (model == ExtModel::shimmer) { mix *= 0.79f; b *= 0.81f; }
             if (model == ExtModel::pingPong && !has("Echo")) b *= 0.7f;
+        }
+
+        // Shortening the metal strikes removes several dB of energy from
+        // the first 50 ms. Recover presence on the existing compressor.
+        if (role("impacts-risers") && model == ExtModel::busComp && static_cast<int>(p[P_body1Model]) == body::bell)
+        {
+            a = 0.65f;
+            d = 0.52f;
         }
 
         if (role("impacts-risers") && model == ExtModel::hall)

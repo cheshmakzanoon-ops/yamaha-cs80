@@ -502,6 +502,12 @@ struct Cue
         b.scale(CP_hpfCutoff, clock ? 3.1f : hard ? 1.85f : 1.3f);
         b.scale(CP_fD, clock ? 0.38f : hard ? 0.55f : 0.82f);
         b[CP_initBrill] = hard ? 0.57f : 0.45f;
+        // Keep the filtered clock tick clear of the repeating echo.
+        if (clock)
+        {
+            a.scale(CP_vLevel, 1.23f);
+            b.scale(CP_vLevel, 1.29f);
+        }
         if (clock || hard || has({"Glass", "Crystalline"}))
         {
             layer(b, clock ? body::marimba : hard ? body::steel : body::celesta,
@@ -550,6 +556,17 @@ struct Cue
                 a[CP_feet] = eightFoot;
                 b[CP_hpfCutoff] = 1170.0f;
                 b[CP_noise] = 0.45f;
+            }
+            // Bring the short contact up at the cards, before the ring
+            // modulator. No additional master gain on the reverb tail.
+            a[CP_vLevel] = 1.0f;
+            b[CP_vLevel] = 0.86f;
+            if (swipe || has({"Dimensional"}))
+            {
+                const bool laser = has({"Laser"});
+                p[P_ringDepth] = laser ? 0.39f : swipe ? 0.22f : 0.14f;
+                p[P_ringAttack] = laser ? 0.001f : swipe ? 0.069f : 0.18f;
+                p[P_ringDecay] = laser ? 0.11f : swipe ? 0.24f : 0.68f;
             }
             a.loss(swipe ? 0.26f : anvil ? 0.59f : 0.81f);
             a.scale(CP_vD, swipe ? 0.18f : anvil ? 0.48f : 0.78f);

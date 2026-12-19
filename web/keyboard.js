@@ -124,9 +124,17 @@ export function setupKeyboard({ audio }) {
     }
   }
 
+  let lastBedWidth = 0;
   function refreshScrollControls() {
     if (!keyboardBed || !keyboardNavigation || !viewLower || !viewHigher) return;
     const maximum = Math.max(0, keyboardBed.scrollWidth - keyboardBed.clientWidth);
+    // Crossing from a full-size keyboard into a scrolling one should keep
+    // the playable computer octave in sight, just as a fresh draw does.
+    if (maximum > 1 && lastBedWidth !== keyboardBed.clientWidth) {
+      const root = buttons.get(baseNote());
+      if (root) keyboardBed.scrollLeft = root.offsetLeft - keyboardBed.clientWidth * 0.18;
+    }
+    lastBedWidth = keyboardBed.clientWidth;
     keyboardNavigation.hidden = maximum <= 1;
     viewLower.disabled = keyboardBed.scrollLeft <= 1;
     viewHigher.disabled = keyboardBed.scrollLeft >= maximum - 1;
