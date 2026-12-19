@@ -88,3 +88,45 @@ export function buildPanel(metadata, createControl, select) {
     ['portamento', 'Glide'], ['master_sustain', 'Sustain', 'yellow'], ['chorus_depth', 'Chorus', 'green'], ['fx_master_wet', 'FX wet'],
   ]);
 }
+
+// First contact establishes zero on a CS-80. Send temporary performance
+// events to the engine, so a held bend cannot become a saved parameter edit.
+export function setupRibbon(audio) {
+  const strip = document.getElementById('pitch-strip');
+  let contact;
+  function send(displacement) {
+    strip.value = Math.max(-1, Math.min(1, displacement));
+    audio.send('ribbon', { value: Number(strip.value) });
+  }
+  function release(event) {
+    if (event?.pointerId !== undefined && event.pointerId !== contact?.id) return;
+    if (contact || strip.valueAsNumber !== 0) send(0);
+    contact = null;
+    strip.style.removeProperty('--finger');
+  }
+  strip.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    if (contact || event.button !== 0 || !audio.ready) return;
+    strip.focus({ preventScroll: true });
+    strip.setPointerCapture(event.pointerId);
+    contact = { id: event.pointerId, x: event.clientX, bounds: strip.getBoundingClientRect() };
+    move(event);
+  });
+  function move(event) {
+    if (event.pointerId !== contact?.id) return;
+    const { left, width } = contact.bounds;
+    strip.style.setProperty('--finger', Math.min(100, Math.max(0, (event.clientX - left) * 100 / width)) + '%');
+    send((event.clientX - contact.x) / width);
+  }
+  strip.addEventListener('pointermove', move);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur', 'keyup']) strip.addEventListener(type, release);
+  strip.addEventListener('input', () => { if (!contact) send(strip.valueAsNumber); });
+  strip.addEventListener('keydown', (event) => {
+    if (contact || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    send(strip.valueAsNumber + (['ArrowRight', 'ArrowUp'].includes(event.key) ? .025 : -.025));
+  });
+  window.addEventListener('blur', release);
+  document.addEventListener('cs80-panic', release);
+  audio.addEventListener('status', release);
+}

@@ -235,3 +235,17 @@ select, #preset-search { width: 100%; min-height: 38px; background: #151413; pad
   box-shadow: inset 0 1px #fff9, inset 0 -2px #0004, 0 2px 4px #000a;
   background: repeating-linear-gradient(#0001 0 1px,transparent 1px 2px),linear-gradient(110deg,#897e6b,#e2ddce 27%,#bfb7a4 65%,#e2dccc 85%,#9f9a8d);
 }
+.ribbon-title { display: flex; align-items: center; justify-content: center; color: #e1ceab; font: 11px var(--print); letter-spacing: .17em; text-transform: uppercase; }
+.ribbon-title > span:not(.badge) { width: 105px; }
+.insignia { margin-inline: 2%; min-width: 0; }
+#pitch-strip {
+  display: block; appearance: none; width: 100%; height: 31px; border-radius: 5px; cursor: ew-resize; touch-action: none;
+  border: 3px solid #0a0a0a; margin: 6px 0 0; box-shadow: inset 1px 3px 4px #000,0 1px #fffa;
+  background:
+    linear-gradient(90deg, transparent calc(var(--finger,-5%) - 2px),#fcb747 var(--finger,-5%),transparent calc(var(--finger,-5%) + 2px)),
+    linear-gradient(#0008,#fff1,#0009) center/100% 50% no-repeat,
+    repeating-linear-gradient(#ad9d80 0 1px,#766f5f 1px 2px) center/98% 50% no-repeat,
+    repeating-linear-gradient(90deg,#d9c5a1 0 1px,transparent 1px 2.5%) center/98% 82% no-repeat,#101010;
+}
+#pitch-strip::-webkit-slider-thumb { appearance: none; width: 2px; height: 22px; background: #ffe3a1; }
+#pitch-strip::-moz-range-thumb { width: 2px; height: 22px; background: #ffe3a1; border: 0; }

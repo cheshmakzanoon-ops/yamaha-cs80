@@ -552,6 +552,14 @@ CS80_WEB_EXPORT int cs80_web_load_preset(int index)
 CS80_WEB_EXPORT int cs80_web_current_preset(void) { return state ? state->preset : -1; }
 CS80_WEB_EXPORT int cs80_web_is_modified(void) { return state && state->modified ? 1 : 0; }
 
+CS80_WEB_EXPORT int cs80_web_ribbon(float displacement)
+{
+    if (!state || !std::isfinite(displacement) || std::abs(displacement) > 1.0f)
+        return reject("Invalid ribbon displacement or inactive synthesizer.");
+    state->forEachActive([&](cs80::Engine& engine) { engine.setRibbon(displacement); });
+    return accept();
+}
+
 CS80_WEB_EXPORT int cs80_web_note_on(int note, float velocity, int channel)
 {
     if (!state) return reject("The synthesizer has not been initialized.");

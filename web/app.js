@@ -1,4 +1,4 @@
-import { buildPanel } from './panel.js';
+import { buildPanel, setupRibbon } from './panel.js';
 import { SynthAudio } from './audio-client.js';
 import { choicesFor, friendlyLabel, browserSupport, controlDescription } from './control-schema.js';
 import { encodePatch, decodePatch } from './patch-format.js';
@@ -436,6 +436,7 @@ async function main() {
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') stopDemo(); });
   const { setupKeyboard } = await import('./keyboard.js');
   setupKeyboard({ audio });
+  setupRibbon(audio);
   fetch(new URL('./build-info.json', import.meta.url)).then((r) => r.json()).then((info) => {
     const provenance = $('source-version');
     if (provenance) provenance.textContent = `Library ${metadata.revision} · Source ${info.sourceCommit.slice(0, 7)}`;

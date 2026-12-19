@@ -36,6 +36,7 @@ int cs80_web_load_preset(int index);
 int cs80_web_current_preset(void);
 int cs80_web_is_modified(void);
 
+int cs80_web_ribbon(float displacement);
 int cs80_web_note_on(int note, float velocity, int channel);
 int cs80_web_note_off(int note, int channel);
 // Read-only admission query for channel 1..16. Returns 0 for ignored channels,

@@ -30,7 +30,7 @@ struct Rank
     {
         const int tone = bodyParam(ch, 2);
         if (model()) set(tone, p[tone] + brightness);
-        if ((*this)[CP_lpfOn] && ((*this)[CP_saw] || (*this)[CP_pulse] || (*this)[CP_noise]))
+        if ((*this)[CP_lpfOn] && (model() || (*this)[CP_saw] || (*this)[CP_pulse] || (*this)[CP_noise]))
             scale(CP_lpfCutoff, cutoff);
     }
     void loss(float factor) const
@@ -194,6 +194,18 @@ inline void voice(FactoryPreset& preset)
         high.scale(CP_vD, contact ? 0.77f : 1.0f);
         high.scale(CP_vR, pipes ? 1.15f : 0.85f);
         high.colour(has("Flute") || has("Mellow") ? -0.035f : 0.055f, contact ? 1.18f : 1.05f);
+    }
+
+    if (family == "Pads" && low.model() == body::organ)
+    {
+        // Rounded oo section first. Open the ah rank later, with more
+        // response to pressure, rather than detuning the vowel formants.
+        const bool open = int(p[P_body2Variant]) == body::choirAh;
+        low.colour(-0.055f, 0.91f);
+        high.colour(open ? 0.055f : -0.04f, open ? 1.08f : 0.85f);
+        high.scale(CP_vA, open ? 1.24f : 1.14f);
+        high.scale(CP_afterBrill, open ? 1.32f : 1.18f);
+        high.scale(CP_vR, 0.88f);
     }
 }
 } // namespace cs80::concert

@@ -92,7 +92,10 @@
         </div>
 
         <div class="performance-strip">
-          <div class="insignia"><span class="badge">YAMAHA</span></div>
+          <div class="insignia">
+            <div class="ribbon-title"><span>Ribbon</span><span class="badge">YAMAHA</span><span>Controller</span></div>
+            <input type="range" id="pitch-strip" min="-1" max="1" value="0" step="0.001" aria-label="Momentary pitch ribbon" title="Drag left or right from any point. Release to return to pitch.">
+          </div>
           <div class="octave-control"><span class="small-label">OCTAVE</span><div class="stepper"><button id="octave-down" type="button" aria-label="Lower keyboard by one octave">−</button><output id="octave-value" aria-live="polite">3</output><button id="octave-up" type="button" aria-label="Raise keyboard by one octave">+</button></div></div>
           <label class="output-control" for="output-gain"><span class="small-label">OUTPUT <output id="output-gain-value" for="output-gain">70%</output></span><input id="output-gain" type="range" min="0" max="100" step="1" value="70" aria-label="Output volume"></label>
         </div>
