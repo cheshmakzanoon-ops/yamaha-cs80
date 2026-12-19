@@ -109,5 +109,18 @@ inline void voice(FactoryPreset& preset)
         high.scale(CP_vR, 0.72f);
         low.scale(CP_afterBrill, round ? 1.12f : 1.24f);
     }
+
+    if (family == "Brass" && (low.model() || high.model()))
+    {
+        const bool mute = has("Muted");
+        const bool covered = has("Covered") || has("Distant") || has("Velvet") || has("Low") || has("Tuba");
+        const bool punch = has("Fanfare") || has("Stab") || has("Sforzando") || has("Cuivre");
+        low.colour(covered ? -0.065f : 0.02f, covered ? 0.83f : 0.96f);
+        high.colour(mute ? 0.085f : covered ? -0.09f : 0.05f, covered ? 0.72f : 1.12f);
+        if (mute) high.scale(CP_hpfCutoff, 1.5f);
+        low.scale(CP_vA, punch ? 0.72f : covered ? 1.16f : 0.96f);
+        high.scale(CP_vR, punch || mute ? 0.73f : 0.92f);
+        high.scale(CP_afterBrill, punch ? 1.18f : 1.08f);
+    }
 }
 } // namespace cs80::concert

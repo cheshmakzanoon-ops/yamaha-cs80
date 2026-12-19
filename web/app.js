@@ -13,6 +13,8 @@ let demoEnd = 0;
 let midiAccess;
 let studio;
 const controls = new Map();
+const presetButtons = new Map();
+let activeButton;
 const pendingParameters = new Map();
 let parameterFrame = 0;
 
@@ -22,11 +24,17 @@ function showError(message) {
 }
 
 function describePreset(index) {
-  document.querySelectorAll('[data-preset]').forEach((button) => {
+  if (activeButton?.dataset.preset !== String(index)) {
+    activeButton?.classList.toggle('active', false);
+    activeButton?.setAttribute('aria-pressed', 'false');
+    activeButton = presetButtons.get(index);
+  }
+  if (activeButton) {
+    const button = activeButton;
     const selected = Number(button.dataset.preset) === index;
     button.classList.toggle('active', selected);
     button.setAttribute('aria-pressed', String(selected));
-  });
+  }
   const preset = metadata?.presets[index];
   if (!preset) {
     $('bank').textContent = 'User patch';
@@ -176,6 +184,8 @@ function filterPresets() {
   const matches = metadata.presets.filter((preset) => (!category || preset.category === category) && (!query || `${preset.name} ${preset.description} ${preset.tags.join(' ')}`.toLocaleLowerCase().includes(query)));
   $('preset-count').textContent = `${matches.length.toLocaleString()} / ${metadata.presets.length.toLocaleString()} sounds`;
   const fragment = document.createDocumentFragment();
+  presetButtons.clear();
+  activeButton = null;
   for (const preset of matches) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -191,8 +201,13 @@ function filterPresets() {
     categoryLabel.className = 'preset-category';
     categoryLabel.textContent = preset.category;
     button.append(name, categoryLabel);
-    button.addEventListener('click', () => choosePreset(preset.index));
+    button.addEventListener('click', () => {
+      $('library').close();
+      choosePreset(preset.index);
+    });
     fragment.append(button);
+    presetButtons.set(preset.index, button);
+    if (preset.index === selectedPreset) activeButton = button;
   }
   if (!matches.length) {
     const empty = document.createElement('p');
@@ -373,6 +388,17 @@ async function main() {
       choosePreset(selectedPreset < 0 ? metadata.defaultPreset : (selectedPreset + step + last) % last);
     });
   }
+  $('open-library').addEventListener('click', () => {
+    $('library').showModal();
+    $('preset-list').querySelector('.active')?.scrollIntoView({ block: 'center' });
+    $('preset-search').select();
+  });
+  $('close-library').addEventListener('click', () => $('library').close());
+  $('library').addEventListener('click', (event) => {
+    if (event.target !== $('library')) return;
+    const r = $('library').getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) $('library').close();
+  });
   $('preset-search').addEventListener('input', filterPresets);
   $('category-filter').addEventListener('change', filterPresets);
   $('start-audio').addEventListener('click', toggleAudio);
