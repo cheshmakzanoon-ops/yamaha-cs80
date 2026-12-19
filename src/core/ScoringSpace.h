@@ -123,6 +123,22 @@ inline void space(FactoryPreset& preset)
             }
             if (model == ExtModel::pingPong) { mix *= 0.88f; b *= 0.78f; }
         }
+
+        if (role("keys-plucks-bells"))
+        {
+            const bool close = has("Felt") || has("Music Box") || has("Organette") || has("Clock");
+            const bool far = has("Distant") || has("Ballroom") || has("Cathedral");
+            if (model == ExtModel::hall)
+            {
+                mix *= close ? 0.57f : far ? 1.04f : 0.84f;
+                a *= close ? 0.62f : far ? 0.98f : 0.84f;
+                b *= close ? 0.72f : 0.96f;
+                c *= close || far ? 0.75f : 0.96f;
+                d = close ? 0.15f : far ? 0.07f : 0.36f;
+            }
+            if (model == ExtModel::shimmer) { mix *= 0.79f; b *= 0.81f; }
+            if (model == ExtModel::pingPong && !has("Echo")) b *= 0.7f;
+        }
     }
 }
 } // namespace cs80::concert
