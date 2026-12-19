@@ -14,7 +14,7 @@ enum class Finish { amber, velvet, distant, neon, hollow, golden, frozen,
 
 const FactoryPreset& recipe(const char* name)
 {
-    const auto& source = curatedLibrary();
+    const auto& source = sourceRecipes();
     const auto it = std::find_if(source.begin(), source.end(),
                                 [name](const auto& p) { return p.name == name; });
     // Fail at development/startup rather than silently substitute an unrelated

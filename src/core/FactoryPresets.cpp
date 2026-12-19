@@ -1,4 +1,7 @@
 #include "FactoryPresets.h"
+#include "ConcertVoicing.h"
+#include "ScoringArticulation.h"
+#include "ScoringSpace.h"
 #include "CinematicFxModels.h"
 #include "InstrumentBody.h"
 #include "InstrumentBodyVariants.h"
@@ -222,6 +225,9 @@ void applyHardwareTone(ParamValues& values, int channel, int toneIndex)
 }
 
 #include "PresetRealismEnhancer.inc"
+// Original cards derive from the calibrated source recipes. Apply the
+// final articulation once, after their rank swaps and playing finishes.
+static const std::vector<FactoryPreset>& sourceRecipes();
 #include "OriginalCircuitLibrary.inc"
 
 const std::vector<FactoryPreset>& factoryPresets()
@@ -239,6 +245,7 @@ const std::vector<FactoryPreset>& factoryPresets()
                 if (level.name != nullptr && program.name == level.name)
                     program.values[P_volume] = level.volume;
             realism_enhancer::enhanceMusicalPreset(program);
+            concert::voice(program);
         }
         return programs;
     }();
@@ -260,7 +267,7 @@ constexpr CalibratedLevel kCalibratedLevels[] = {
 };
 } // namespace
 
-const std::vector<FactoryPreset>& curatedLibrary()
+static const std::vector<FactoryPreset>& sourceRecipes()
 {
     static const std::vector<FactoryPreset> library = [] {
         std::vector<FactoryPreset> l;
@@ -282,6 +289,16 @@ const std::vector<FactoryPreset>& curatedLibrary()
     return library;
 }
 
+const std::vector<FactoryPreset>& curatedLibrary()
+{
+    static const auto bank = [] {
+        auto programs = sourceRecipes();
+        for (auto& preset : programs) concert::voice(preset);
+        return programs;
+    }();
+    return bank;
+}
+
 const std::vector<FactoryPreset>& filmScoringLibrary()
 {
     static const std::vector<FactoryPreset> library = [] {
@@ -296,6 +313,11 @@ const std::vector<FactoryPreset>& filmScoringLibrary()
             for (const auto& level : kFilmScoringLevels)
                 if (level.name != nullptr && preset.name == level.name)
                     preset.values[P_volume] = level.volume;
+        for (auto& preset : l)
+        {
+            concert::score(preset);
+            concert::space(preset);
+        }
         return l;
     }();
     return library;

@@ -9,6 +9,8 @@ Available as VST3, AU (macOS), and Standalone for Windows, macOS, and Linux.
 
 ![CS-80 Reference main panel](tests/golden/main-1600x1000.png)
 
+[See the browser panel](docs/CS80-panel.png) · [Hear eight before-and-after pairs](docs/CS80-comparison.mp3?raw=true) · [Find the listening notes and measurements](docs/CS80-STUDIO.md)
+
 ## Downloads
 
 ### Browser instrument

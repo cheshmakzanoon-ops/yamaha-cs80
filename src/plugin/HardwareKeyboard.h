@@ -104,11 +104,11 @@ inline void fillBlob(Graphics& g, float cx, float cy, float rx, float ry, Colour
     g.fillRect(area);
 }
 
-// Warm ivory (about 0xffe6dcc4) with a small deterministic tint per key (hashed from the note number).
+// Aged ivory (about 0xffeee7d7) with a small deterministic tint per key (hashed from the note number).
 inline Colour ivoryFor(int note)
 {
     const float a = hash01(note, 1), b = hash01(note, 2), c = hash01(note, 3);
-    return Colour::fromHSV(0.118f + (a - 0.5f) * 0.012f, 0.135f + b * 0.026f, 0.882f + c * 0.040f, 1.0f);
+    return Colour::fromHSV(0.115f + (a - 0.5f) * 0.010f, 0.086f + b * 0.018f, 0.922f + c * 0.027f, 1.0f);
 }
 
 struct KeyLook
@@ -123,7 +123,7 @@ struct KeyLook
 inline Colour glowColour(float glow) { return kAmber.interpolatedWith(Colour(0xffffd890), juce::jlimit(0.0f, 1.0f, (glow - 0.55f) * 1.5f)); }
 inline Colour glowColour(const KeyLook& k) { return glowColour(k.glow); }
 
-// White key. `r` is the full key slot from JUCE (full height, no gap): the key is inset by half a
+// White key. `r` is the full key slot from JUCE (full height, no gap): the key leaves one
 // seam on its right (`seam`, a whole number of device pixels). Layers, back to front: top face with ivory
 // grain, light reflection, edge falloff, rounded lip, vertical nose with a per-key highlight and contact
 // shadow. Pressed, the key is still ivory: it darkens a few percent and takes a light amber wash that grows
@@ -135,7 +135,7 @@ inline void drawWhiteKey(Graphics& g, int note, Rectangle<float> r, const KeyLoo
     const float w = x1 - x0;
     const float y0 = r.getY(), yb = r.getBottom(), h = r.getHeight();
     // Nose and lip keep their absolute size on a taller key: only the long face grows.
-    const float noseRest = juce::jmin(h * 0.150f, 30.0f * u);
+    const float noseRest = juce::jmin(h * 0.132f, 26.0f * u);
     const float bevelH = juce::jmax(3.0f, juce::jmin(h * 0.034f, 6.8f * u));
     const float d = k.depth;
     const float edgeY = yb - noseRest + k.sink + 3.0f * u * d; // bottom of the lip, top of the nose
@@ -146,14 +146,17 @@ inline void drawWhiteKey(Graphics& g, int note, Rectangle<float> r, const KeyLoo
     const float hLip = hash01(note, 11), hAo = hash01(note, 12), hBand = hash01(note, 13);
 
     juce::Path body;
-    body.addRoundedRectangle(x0, y0, w, yb - y0, 2.2f * u, 2.2f * u, false, false, true, true);
+    body.addRoundedRectangle(x0, y0, w, yb - y0, 2.8f * u, 2.8f * u, false, false, true, true);
     g.saveState();
     g.reduceClipRegion(body);
 
     // Top face: soft and light; the deck's own shadow is laid over the keys by the Keybed.
     const auto top = Rectangle<float>(x0, y0, w, topEnd - y0);
-    fillV(g, top, { { 0.0f, ivory.darker(0.10f) }, { 0.16f, ivory.darker(0.02f) }, { 0.50f, ivory.brighter(0.035f) },
-                    { 0.82f, ivory }, { 1.0f, ivory.darker(0.09f) } });
+    // Extend the opaque substrate under the round-over. Otherwise a fractional
+    // join between the lip and cheek exposes a line of black at some UI scales.
+    fillV(g, r.withWidth(w), top,
+          { { 0.0f, ivory.darker(0.16f) }, { 0.24f, ivory.darker(0.035f) }, { 0.53f, ivory.brighter(0.035f) },
+            { 0.78f, ivory }, { 0.95f, ivory.darker(0.026f) }, { 1.0f, ivory.darker(0.060f) } });
 
     // Ivory micro-grain: faint streaks along the key and a few specks, different on every key.
     {
@@ -178,71 +181,58 @@ inline void drawWhiteKey(Graphics& g, int note, Rectangle<float> r, const KeyLoo
         }
     }
 
-    // Reflection of the lit deck above: a soft light band, a little higher or lower on each key.
-    const float bandA = y0 + h * (0.17f + 0.07f * hBand), bandB = bandA + h * 0.26f;
-    fillV(g, Rectangle<float>(x0, bandA, w, bandB - bandA),
-          { { 0.0f, white(0.0f) }, { 0.45f, white(0.13f + 0.07f * hLip) }, { 1.0f, white(0.0f) } });
+    // One broad softbox reflected across the keybed. Adjacent keys share the
+    // same light source, with a slight shift as each key tilts on its pivot.
+    const float sweep = std::sin((float) (note - 48) * 0.119f);
+    const float band = y0 + h * (0.57f + sweep * 0.07f + hBand * 0.012f) + k.sink * 1.4f;
+    const float gloss = (0.25f + 0.08f * hLip) * (1.0f - 0.82f * d);
+    fillV(g, Rectangle<float>(x0, band - h * 0.18f, w, h * 0.32f),
+          { { 0.0f, white(0.0f) }, { 0.50f, white(gloss * 0.32f) }, { 0.77f, white(gloss) },
+            { 0.87f, white(gloss * 0.28f) }, { 1.0f, white(0.0f) } });
 
-    // Rounded shoulders: both long edges roll away from the light; the left one keeps a lit 1 px edge.
+    // Falloff on the curved shoulders, with a narrow reflection on the left.
     const float ao = 1.0f + 0.7f * d;
     fillH(g, Rectangle<float>(x0, y0, 4.0f * u, topEnd - y0),
-          { { 0.0f, black(0.16f * ao) }, { 0.4f, black(0.06f * ao) }, { 1.0f, black(0.0f) } });
-    fillH(g, Rectangle<float>(x1 - 6.5f * u, y0, 6.5f * u, topEnd - y0),
-          { { 0.0f, black(0.0f) }, { 0.55f, black(0.09f * ao) }, { 1.0f, black(0.30f * ao) } });
+          { { 0.0f, black(0.24f * ao) }, { 0.28f, black(0.04f * ao) }, { 0.46f, white(0.45f) }, { 1.0f, white(0.0f) } });
+    fillH(g, Rectangle<float>(x1 - 5.8f * u, y0, 5.8f * u, topEnd - y0),
+          { { 0.0f, black(0.0f) }, { 0.58f, black(0.05f * ao) }, { 0.82f, black(0.12f * ao) }, { 1.0f, black(0.36f * ao) } });
 
-    // Rounded front lip: bright upper edge rolling into the nose.
-    const Colour lipHi = ivory.interpolatedWith(juce::Colours::white, 0.52f + 0.30f * hLip);
-    fillV(g, Rectangle<float>(x0, topEnd, w, bevelH),
-          { { 0.0f, lipHi }, { 0.30f, ivory.brighter(0.08f) }, { 1.0f, ivory.darker(0.16f) } });
-    g.setColour(juce::Colours::white.withAlpha(0.80f + 0.15f * hLip));
-    g.fillRect(x0 + 0.4f * u, topEnd, w - 0.8f * u, 1.1f * u);
+    // A continuous roll from the top into the vertical face. The highlight is
+    // broken by the two corner bevels instead of spanning the whole octave.
+    const auto lip = Rectangle<float>(x0, topEnd, w, bevelH);
+    const Colour lipHi = ivory.interpolatedWith(juce::Colours::white, 0.72f + 0.22f * hLip);
+    fillV(g, lip, { { 0.0f, ivory.darker(0.06f) }, { 0.32f, lipHi }, { 0.50f, lipHi },
+                    { 0.78f, ivory.darker(0.07f) }, { 1.0f, ivory.darker(0.27f) } });
+    fillH(g, lip, { { 0.0f, black(0.18f) }, { 0.08f, black(0.0f) }, { 0.82f, black(0.0f) }, { 1.0f, black(0.28f) } });
 
-    // Nose: the vertical front, bright where it faces the light, shadowed toward the felt.
+    // A hint of amber reflected off the walnut darkens toward the underside.
     const float noseH = yb - edgeY;
     const auto nose = Rectangle<float>(x0, edgeY, w, noseH + 1.0f);
-    fillV(g, nose, { { 0.0f, ivory.brighter(0.04f) }, { 0.36f, ivory.darker(0.12f) }, { 0.76f, ivory.darker(0.34f) },
-                     { 1.0f, ivory.darker(0.58f) } });
-    fillH(g, nose, { { 0.0f, white(0.30f) }, { 0.20f, white(0.05f) }, { 0.70f, black(0.0f) }, { 1.0f, black(0.28f) } });
-    g.setColour(black(0.14f + 0.08f * hAo));
-    g.fillRect(x1 - 1.1f * u, edgeY + 1.0f * u, 1.1f * u, noseH); // shaded right corner of the nose
-    {
-        // The specular highlight differs on every key: its shape, position, size and strength all vary.
-        const int style = juce::jmin(2, (int) (hash01(note, 7) * 3.0f));
-        const float bx = 0.20f + 0.26f * hash01(note, 5), by = 0.12f + 0.22f * hash01(note, 6);
-        const float bs = 0.28f + 0.22f * hash01(note, 8), bi = 0.28f + 0.30f * hash01(note, 9);
-        if (style == 0)
-            fillBlob(g, x0 + w * bx, edgeY + noseH * by, w * bs, noseH * bs * 0.75f, white(bi), white(bi * 0.34f), nose);
-        else if (style == 1)
-            fillBlob(g, x0 + w * (0.30f + 0.2f * bx), edgeY + noseH * (0.10f + 0.5f * by), w * 0.62f, noseH * 0.20f,
-                     white(bi * 0.9f), white(bi * 0.30f), nose);
-        else
-        {
-            fillBlob(g, x0 + w * bx, edgeY + noseH * by, w * bs * 0.8f, noseH * bs * 0.6f, white(bi), white(bi * 0.34f), nose);
-            fillBlob(g, x0 + w * (bx + 0.30f), edgeY + noseH * (by + 0.10f), w * 0.16f, noseH * 0.12f,
-                     white(bi * 0.7f), white(bi * 0.2f), nose);
-        }
-    }
-    g.setColour(ivory.darker(0.9f).withAlpha(0.55f));
-    g.fillRect(x0, edgeY, w, 1.0f * u); // crease between lip and nose
-    // Contact shadow into the felt: a slightly different depth on every key.
-    fillV(g, Rectangle<float>(x0, yb - 9.0f * u, w, 9.0f * u + 1.0f),
-          { { 0.0f, black(0.0f) }, { 1.0f, black(0.40f + 0.18f * hAo - 0.14f * d) } });
+    const Colour front = ivory.interpolatedWith(Colour(0xffab8767), 0.16f);
+    fillV(g, nose, { { 0.0f, front.darker(0.32f) }, { 0.10f, front.darker(0.18f) },
+                     { 0.35f, front.darker(0.13f) }, { 0.82f, front.darker(0.24f) }, { 1.0f, front.darker(0.46f) } });
+    fillH(g, nose, { { 0.0f, black(0.15f) }, { 0.058f, white(0.40f) }, { 0.17f, white(0.04f) },
+                     { 0.76f, black(0.0f) }, { 0.93f, black(0.14f) }, { 1.0f, black(0.46f) } });
+    fillBlob(g, x0 + w * (0.31f + sweep * 0.13f), edgeY + noseH * 0.31f,
+             w * 0.62f, noseH * 0.34f, white(gloss * 0.75f), white(gloss * 0.34f), nose);
+    fillV(g, Rectangle<float>(x0, yb - 6.5f * u, w, 6.5f * u + 1.0f),
+          { { 0.0f, black(0.0f) }, { 1.0f, black(0.44f + 0.08f * hAo - 0.14f * d) } });
 
     if (d > 0.0f)
     {
         // A depressed key sits lower than its neighbours. The ivory darkens about 8 percent and a faint amber wash
-        // (at most 20 percent, stronger toward the front) keeps it obvious at a glance; the sinking itself is
+        // (at most 30 percent, stronger toward the front) keeps it obvious at a glance; the sinking itself is
         // drawn with depth: the back edge drops 3 px under the felt leaving a dark gap, the neighbours' side walls
         // show as wedges that grow toward the front (the left one in shade, the right one lit), and the lip and nose
         // fall into shadow.
         const float gl = juce::jlimit(0.0f, 1.0f, (k.glow - 0.5f) * 2.0f);
-        const Colour wash(0xffee7c12);
+        const Colour wash(0xffef8317);
         const float drop = 3.0f * u * d;
         g.setColour(black(0.08f * d));
         g.fillRect(x0, y0, w, yb - y0);
         fillV(g, Rectangle<float>(x0, y0, w, yb - y0),
-              { { 0.0f, wash.withAlpha(d * (0.06f + 0.02f * gl)) }, { 0.55f, wash.withAlpha(d * (0.12f + 0.02f * gl)) },
-                { 1.0f, wash.withAlpha(d * (0.18f + 0.02f * gl)) } });
+              { { 0.0f, wash.withAlpha(d * (0.06f + 0.02f * gl)) }, { 0.55f, wash.withAlpha(d * (0.13f + 0.05f * gl)) },
+                { 1.0f, wash.withAlpha(d * (0.20f + 0.10f * gl)) } });
         // Back to front the face falls toward the felt: shaded under the deck, brighter once it clears it.
         fillV(g, Rectangle<float>(x0, y0, w, h * 0.62f), { { 0.0f, black(0.24f * d) }, { 1.0f, black(0.0f) } });
         // At the back, under the felt: the key's top edge drops 3 px, a 4 px inner shadow follows, then occlusion.
@@ -286,17 +276,17 @@ inline void drawWhiteKey(Graphics& g, int note, Rectangle<float> r, const KeyLoo
         {
             // A modest glow at the front: the nose, a warm rim along the lip and a bright line where it meets the rail.
             fillV(g, Rectangle<float>(x0, topEnd - 22.0f * u, w, 22.0f * u),
-                  { { 0.0f, amb.withAlpha(0.0f) }, { 1.0f, amb.withAlpha(0.06f * gd) } });
-            g.setColour(Colour(0xffffe2a6).withAlpha(0.42f * d));
+                  { { 0.0f, amb.withAlpha(0.0f) }, { 1.0f, amb.withAlpha(0.16f * gd) } });
+            g.setColour(Colour(0xffffe2a6).withAlpha(0.74f * gd));
             g.fillRect(x0 + 0.4f * u, topEnd, w - 0.8f * u, 1.4f * u);
             g.setColour(amb.withAlpha(0.20f * gd));
             g.fillRect(x0, topEnd - 1.2f * u, w, 1.2f * u);
-            fillV(g, nose, { { 0.0f, amb.withAlpha(0.06f * gd) }, { 0.50f, amb.withAlpha(0.18f * gd) }, { 1.0f, amb.withAlpha(0.42f * gd) } });
+            fillV(g, nose, { { 0.0f, amb.withAlpha(0.12f * gd) }, { 0.50f, amb.withAlpha(0.28f * gd) }, { 1.0f, amb.withAlpha(0.70f * gd) } });
         }
     }
 
     // Lit left edge of the whole key.
-    g.setColour(white(0.50f - 0.44f * d));
+    g.setColour(white(0.22f - 0.18f * d));
     g.fillRect(x0, y0, 1.0f * u, yb - y0);
 
     if (k.hover && d < 0.05f)
@@ -307,38 +297,29 @@ inline void drawWhiteKey(Graphics& g, int note, Rectangle<float> r, const KeyLoo
     g.restoreState();
 }
 
-// Cast shadow of a black key: a tapered wedge on the white key to its right (light comes from the
-// upper left), widest at the key's tip and running out toward the back, in four stacked alpha steps
-// that fall off away from the key. `rightWhiteLeft` is the left edge of that white key; nothing is
-// cast on the key to the left. Also the warm glow a pressed key throws on the white keys.
-inline void drawBlackShadow(Graphics& g, Rectangle<float> r, const KeyLook& k, float u, float rightWhiteLeft)
+// A black key shades the white key to its right. The penumbra narrows at
+// the hinge and when pressed. Two soft contact shadows wrap around the tip.
+inline void drawBlackShadow(Graphics& g, Rectangle<float> r, const KeyLook& k, float u)
 {
+    if (r.isEmpty()) return;
     const float x = r.getX(), w = r.getWidth(), h = r.getHeight();
-    const float ease = 1.0f - 0.55f * k.depth; // a pressed key sits closer to the white key
-    const float dx = 12.0f * u * ease, dy = 14.0f * u * ease;
-    const float tip = r.getY() + h + k.sink * 0.9f;
-    const float taper = h * 0.80f;
-    const Colour shade(0xff1a1008);
-
-    g.saveState();
-    juce::Path clip;
-    clip.addRectangle(rightWhiteLeft + 1.0f * u, r.getY(), 4.0f * w + 60.0f * u, h + 60.0f * u);
-    g.reduceClipRegion(clip);
-    for (const auto& [s, alpha] : { std::pair { 1.00f, 0.060f }, std::pair { 0.76f, 0.075f },
-                                    std::pair { 0.52f, 0.095f }, std::pair { 0.30f, 0.125f } })
-    {
-        juce::Path wedge;
-        wedge.startNewSubPath(x + w, tip - taper * s);
-        wedge.lineTo(x + w + dx * s, tip + dy * s * 0.12f);
-        wedge.lineTo(x + w + dx * s * 0.82f, tip + dy * s);
-        wedge.lineTo(x + w * 0.5f + dx * s * 0.25f, tip + dy * s);
-        wedge.lineTo(x + w * 0.5f, tip);
-        wedge.lineTo(x + w, tip);
-        wedge.closeSubPath();
-        g.setColour(shade.withAlpha(alpha * (1.0f - 0.35f * k.depth)));
-        g.fillPath(wedge.createPathWithRoundedCorners(2.2f * u * s));
-    }
-    g.restoreState();
+    const float ease = 1.0f - 0.55f * k.depth;
+    const float dx = 11.5f * u * ease, dy = 13.0f * u * ease;
+    const float tip = r.getBottom() + k.sink * 0.9f;
+    const Colour shade(0xff241809);
+    const float opacity = 1.0f - 0.25f * k.depth;
+    const float edge = r.getRight();
+    // Angle the gradient so the shadow narrows by 68% at the hinge.
+    const auto wall = Rectangle<float>(edge, r.getY(), dx, tip - r.getY());
+    g.setGradientFill(makeGrad(edge, tip, edge + dx, tip - dx * dx * 0.68f / h,
+        { { 0.0f, shade.withAlpha(0.41f * opacity) }, { 0.30f, shade.withAlpha(0.20f * opacity) },
+          { 0.64f, shade.withAlpha(0.07f * opacity) }, { 1.0f, shade.withAlpha(0.0f) } }));
+    g.fillRect(wall);
+    const auto foot = Rectangle<float>(x - 0.25f * w, tip - dy, w * 1.25f + dx, dy * 2.0f);
+    fillBlob(g, x + w * 0.55f + dx * 0.32f, tip, w * 0.75f, dy,
+             shade.withAlpha(0.56f * opacity), shade.withAlpha(0.21f * opacity), foot);
+    fillBlob(g, x + w * 0.5f, tip, w * 0.62f, 3.8f * u,
+             black(0.64f), black(0.28f), foot);
 
     const float gd = juce::jmin(1.0f, k.glow * k.depth * 1.25f);
     if (gd > 0.01f)
@@ -359,7 +340,7 @@ inline void drawBlackKey(Graphics& g, int note, Rectangle<float> r, const KeyLoo
     const float d = k.depth;
     const float lift = k.sink * 0.9f;
     const float tipY = r.getBottom() + lift;
-    const float capFront = r.getY() + r.getHeight() * 0.80f + lift * 0.7f;
+    const float capFront = r.getY() + r.getHeight() * 0.85f + lift * 0.82f;
     const float ins = w * 0.13f;
     const float capL = x + ins, capR = x + w - ins;
     const float gd = juce::jmin(1.0f, k.glow * d * 1.25f);
@@ -368,13 +349,17 @@ inline void drawBlackKey(Graphics& g, int note, Rectangle<float> r, const KeyLoo
     const float hB = hash01(note, 22);                 // streak position
     const float hC = 0.85f + 0.30f * hash01(note, 23); // dome brightness
 
+    // Opaque undercoat prevents the white key behind the bevel showing
+    // through joins in the antialiased facets.
+    g.setColour(Colour(0xff080807));
+    g.fillRect(x, ys, w, tipY - ys);
     juce::Path left, right, front;
     left.addQuadrilateral(x, ys, capL, ys, capL, capFront, x, tipY);
     right.addQuadrilateral(capR, ys, x + w, ys, x + w, tipY, capR, capFront);
     front.addQuadrilateral(capL, capFront - 0.9f * u, capR, capFront - 0.9f * u, x + w, tipY, x, tipY); // tucks under the cap
 
     // Narrow sloped sides: the left catches the light, the right is nearly black.
-    g.setGradientFill(makeGrad(x, 0.0f, capL, 0.0f, { { 0.0f, Colour(0xff565662) }, { 1.0f, Colour(0xff2c2c35) } }));
+    g.setGradientFill(makeGrad(x, 0.0f, capL, 0.0f, { { 0.0f, Colour(0xff141310) }, { 0.48f, Colour(0xff514f49) }, { 1.0f, Colour(0xff292827) } }));
     g.fillPath(left);
     g.setGradientFill(makeGrad(capR, 0.0f, x + w, 0.0f, { { 0.0f, Colour(0xff111115) }, { 1.0f, Colour(0xff050506) } }));
     g.fillPath(right);
@@ -382,8 +367,8 @@ inline void drawBlackKey(Graphics& g, int note, Rectangle<float> r, const KeyLoo
     // Front slope: bright at the top edge, falling off quickly to near black at the tip.
     const float fh = tipY - capFront;
     g.setGradientFill(makeGrad(0.0f, capFront, 0.0f, tipY,
-                               { { 0.0f, Colour(0xff64646f) }, { 0.14f, Colour(0xff3c3c46) }, { 0.50f, Colour(0xff1b1b21) },
-                                 { 1.0f, Colour(0xff09090b) } }));
+                               { { 0.0f, Colour(0xff73716a) }, { 0.13f, Colour(0xff3a3936) }, { 0.50f, Colour(0xff111110) },
+                                 { 0.83f, Colour(0xff1a1917) }, { 1.0f, Colour(0xff070606) } }));
     g.fillPath(front);
     g.saveState();
     g.reduceClipRegion(front);
@@ -394,7 +379,7 @@ inline void drawBlackKey(Graphics& g, int note, Rectangle<float> r, const KeyLoo
         juce::Path lf;
         lf.addQuadrilateral(capL, capFront, capL + 1.7f * u, capFront, x + 1.5f * u, tipY, x, tipY);
         g.setGradientFill(makeGrad(0.0f, capFront, 0.0f, tipY,
-                                   { { 0.0f, Colour(0xffd4d4e0).withAlpha(0.72f * hA) }, { 1.0f, Colour(0xffa0a0b0).withAlpha(0.10f) } }));
+                                   { { 0.0f, Colour(0xffe5e1d9).withAlpha(0.72f * hA) }, { 1.0f, Colour(0xffa7a298).withAlpha(0.10f) } }));
         g.fillPath(lf);
         // Right facet: narrow and dark, at the lower right.
         juce::Path rf;
@@ -404,7 +389,7 @@ inline void drawBlackKey(Graphics& g, int note, Rectangle<float> r, const KeyLoo
         // Top facet: a thin light edge with a short chamfer under it.
         fillV(g, Rectangle<float>(capL, capFront, capR - capL, 3.2f * u),
               { { 0.0f, white(0.30f * hA) }, { 0.35f, white(0.10f * hA) }, { 1.0f, white(0.0f) } });
-        g.setColour(Colour(0xffb4b4c2).withAlpha(0.55f * hA));
+        g.setColour(Colour(0xffcccbc4).withAlpha(0.55f * hA));
         g.fillRect(capL, capFront - 0.2f * u, capR - capL, 1.0f * u);
     }
     if (gd > 0.01f)
@@ -414,21 +399,26 @@ inline void drawBlackKey(Graphics& g, int note, Rectangle<float> r, const KeyLoo
 
     // Cap: a dome, lit from the upper left, falling off toward the right edge.
     const auto cap = Rectangle<float>(capL, ys, capR - capL, capFront - ys);
-    fillV(g, cap, { { 0.0f, Colour(0xff0e0e12) }, { 0.5f, Colour(0xff1b1b21) }, { 1.0f, Colour(0xff2d2d35) } });
-    fillH(g, cap, { { 0.0f, black(0.10f) }, { 0.20f, white(0.13f * hC) }, { 0.45f, white(0.04f) }, { 0.78f, black(0.14f) },
-                    { 1.0f, black(0.40f) } });
+    fillV(g, cap, { { 0.0f, Colour(0xff090807) }, { 0.26f, Colour(0xff212120) }, { 0.60f, Colour(0xff111111) },
+                    { 0.96f, Colour(0xff212121) }, { 1.0f, Colour(0xff494845) } });
+    fillH(g, cap, { { 0.0f, white(0.05f) }, { 0.09f, white(0.19f * hC) }, { 0.27f, white(0.045f) },
+                    { 0.55f, black(0.08f) }, { 0.88f, black(0.28f) }, { 0.96f, white(0.056f) }, { 1.0f, black(0.38f) } });
     g.saveState();
     g.reduceClipRegion(cap.getSmallestIntegerContainer());
     const float capW = cap.getWidth(), capH = cap.getHeight();
     const float gloss = 1.0f - 0.70f * d;
-    // Soft gloss at the upper left, and a thin neutral specular streak offset to the left of the cap.
+    // A reflected strip light breaks across the curved top. It travels down
+    // the face with the pivot while the long edge highlight stays in place.
+    const float reflection = 0.31f + 0.064f * std::sin((float) note * 0.119f) + 0.12f * d;
+    fillV(g, Rectangle<float>(capL, ys + capH * (reflection - 0.13f), capW, capH * 0.28f),
+          { { 0.0f, white(0.0f) }, { 0.54f, white(0.075f * hA * gloss) }, { 0.74f, white(0.026f * gloss) }, { 1.0f, white(0.0f) } });
     fillBlob(g, capL + capW * 0.26f, ys + capH * 0.26f, capW * 0.70f, capH * 0.24f,
              white(0.12f * gloss * hC), white(0.04f * gloss), cap);
     {
-        const float sx = capL + capW * (0.16f + 0.12f * hB);
+        const float sx = capL + capW * (0.085f + 0.060f * hB);
         const float sy0 = ys + 5.0f * u, sy1 = capFront - 7.0f * u;
         const float sa = (0.80f + 0.40f * hash01(note, 24)) * gloss;
-        const Colour sc(0xfff0eef2);
+        const Colour sc(0xfff4f1e8);
         for (const auto& [wd, al] : { std::pair { 3.8f, 0.065f }, std::pair { 2.2f, 0.12f }, std::pair { 1.0f, 0.30f } })
             fillV(g, Rectangle<float>(sx - wd * u * 0.5f, sy0, wd * u, sy1 - sy0),
                   { { 0.0f, sc.withAlpha(0.0f) }, { 0.28f, sc.withAlpha(al * sa) }, { 0.62f, sc.withAlpha(al * sa * 0.55f) },
@@ -455,7 +445,7 @@ inline void drawBlackKey(Graphics& g, int note, Rectangle<float> r, const KeyLoo
     g.setColour(black(0.62f));
     g.fillRect(x + w - 0.5f * u, ys, 1.0f * u, tipY - ys);
     g.fillRect(x - 0.5f * u, tipY - 0.5f * u, w + 1.0f * u, 1.2f * u);
-    g.setColour(Colour(0xffa4a4b2).withAlpha(0.30f * (1.0f - 0.6f * d)));
+    g.setColour(Colour(0xffaba596).withAlpha(0.30f * (1.0f - 0.6f * d)));
     g.fillRect(x + 1.2f * u, tipY - 1.9f * u, w - 2.4f * u, 0.9f * u);
     if (gd > 0.01f)
     {
@@ -523,15 +513,13 @@ inline void paintFelt(Graphics& g, Rectangle<float> r, Colour top, Colour bottom
     g.restoreState();
 }
 
-// Walnut face in the chassis cheeks' palette: a deep mid-brown (0x4a2412) laid with long grain that runs from the
-// late-wood dark (0x3e1c0d) to the early-wood tone (0x6a3418), fine dark lines and short pores. `vertical` runs
-// the grain along y (side walls); otherwise along x (the front rail).
+// Match the varnished walnut cheeks. The grain runs along the front rail.
 inline void paintWalnutFace(Graphics& g, Rectangle<float> r, bool vertical, int seed)
 {
-    const Colour late(0xff3e1c0d), early(0xff6a3418);
+    const Colour late(0xff562616), early(0xff985936);
     g.saveState();
     g.reduceClipRegion(r.getSmallestIntegerContainer());
-    g.setColour(Colour(0xff4a2412));
+    g.setColour(Colour(0xff744029));
     g.fillRect(r);
     juce::Random rng(seed);
     const float along = vertical ? r.getHeight() : r.getWidth();
@@ -905,10 +893,7 @@ private:
             {
                 const auto r = slotRect(n, ps);
                 if (clusterRect(n).toFloat().intersects(clip))
-                {
-                    const float rightWhite = n + 1 <= hi ? slotRect(n + 1, ps).getX() : r.getRight();
-                    keys_detail::drawBlackShadow(g, r, look(n, live, hover), u, rightWhite);
-                }
+                    keys_detail::drawBlackShadow(g, r, look(n, live, hover), u);
             }
         for (int n = lo; n <= hi; ++n)
             if (juce::MidiMessage::isMidiNoteBlack(n))
@@ -1089,7 +1074,7 @@ private:
 
         // Back rail: felt lying in the shade of the deck overhang, 12 px deep, with a raised lip at its front edge.
         const auto back = Rectangle<float>(kb.getX(), 0.0f, kb.getWidth(), kb.getY());
-        paintFelt(g, back, Colour(0xff55201a), Colour(0xff733028), 11, u);
+        paintFelt(g, back, Colour(0xff73211f), Colour(0xffa2382e), 11, u);
         fillV(g, back, { { 0.0f, black(0.78f) }, { 0.45f, black(0.36f) }, { 1.0f, black(0.06f) } });
         g.setColour(white(0.13f));
         g.fillRect(kb.getX(), kb.getY() - 2.6f * u, kb.getWidth(), 0.9f * u); // raised lip of the felt

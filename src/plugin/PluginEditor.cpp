@@ -130,10 +130,7 @@ using juce::Colour;
 // right. The grain is long and nearly straight with the occasional cathedral where the rings are pushed
 // sideways, a thin varnish streak rides the shoulder, and the top is the sloped end-grain face of the block.
 // The left cheek turns its outer edge toward the light; the right cheek takes the same light more softly on
-// the panel side and falls into shadow on its outer edge. Palette (design px, 8-bit):
-//   grain (lightest .. darkest early/late wood)  0x5a2c16 .. 0x34170b
-//   lit shoulder after shading                   about 0x5e2e16 (left) / 0x4c2412 (right)
-//   rim and joint                                about 0x26110a
+// the panel side and falls into shadow on its outer edge.
 // The face is built per pixel at device resolution so the grain stays crisp at every window size.
 inline float wHash(int x, int y, int seed)
 {
@@ -174,57 +171,61 @@ juce::Image makeWalnutFace(Rf r, bool left, float scale)
         f = { w * (0.30f + 0.40f * rng.nextFloat()), 120.0f + rng.nextFloat() * (h - 330.0f), 70.0f + rng.nextFloat() * 70.0f,
               w * (0.22f + 0.12f * rng.nextFloat()), (rng.nextBool() ? 1.0f : -1.0f) * (5.0f + 4.0f * rng.nextFloat()) };
 
-    const Colour early(0xff6a3418), late(0xff3e1c0d);
+    const Colour early(0xffac6340), late(0xff411d11);
     for (int py = 0; py < ih; ++py)
         for (int px = 0; px < iw; ++px)
         {
             const float u = ((float) px + 0.5f) / scale, v = ((float) py + 0.5f) / scale;
             const float xn = u / w;
-            // Ring coordinate: nearly straight vertical grain that wanders slowly along the block.
-            float ring = u + 3.2f * (wNoise(v / 190.0f, 0.5f, s0) - 0.5f) + 1.3f * (wNoise(v / 51.0f, 1.7f, s0 + 1) - 0.5f)
-                         + 2.4f * (wNoise(u / 11.0f, v / 360.0f, s0 + 2) - 0.5f);
+            // All of the grain, including the pores, follows the same curvature. The
+            // crown at each figure compresses the fibres on one side and fans out the other.
+            float ring = u + 7.6f * (wNoise(v / 190.0f, 0.5f, s0) - 0.5f) + 1.5f * (wNoise(v / 51.0f, 1.7f, s0 + 1) - 0.5f)
+                         + 4.5f * (wNoise(u / 15.0f, v / 240.0f, s0 + 2) - 0.5f);
             for (const auto& f : figures)
             {
                 const float dv = (v - f.cy) / f.half, du = (u - f.cx) / f.wide;
-                ring += f.push * std::exp(-dv * dv * 1.6f) * juce::jmax(0.0f, 1.0f - std::abs(du)) * (1.0f - 0.35f * du * du);
+                ring += 1.48f * f.push * std::exp(-dv * dv * 1.6f - du * du * 0.78f);
             }
             // Tone from contours of long, stretched noise: broad early-wood runs, thin late-wood lines.
             const float broad = wNoise(ring / 6.5f, v / 520.0f, s0 + 3);
             const float mid = wNoise(ring / 2.6f, v / 140.0f, s0 + 4);
-            float tone = 0.50f + 0.58f * (broad - 0.5f) + 0.30f * (mid - 0.5f);
-            const float line = 1.0f - wStep(0.0f, 0.030f, std::abs(wNoise(ring * 0.24f, v / 430.0f, s0 + 5) - 0.5f));
-            const float fine = 1.0f - wStep(0.0f, 0.045f, std::abs(wNoise(ring * 0.61f, v / 260.0f, s0 + 6) - 0.5f));
-            tone = juce::jlimit(0.0f, 1.0f, tone - 0.55f * line - 0.25f * fine);
+            const float phase = ring * 1.04f + 3.6f * broad + 1.2f * mid;
+            const float line = wStep(0.10f, 1.0f, std::sin(phase));
+            const float fibres = wNoise(ring * 1.4f, v / 44.0f, s0 + 5);
+            const float fine = wNoise(ring * 2.6f, v / 9.0f, s0 + 6);
+            const float tone = juce::jlimit(0.0f, 1.0f, 0.60f + 0.59f * (broad - 0.5f) + 0.28f * (mid - 0.5f)
+                                                   - 0.22f * line + 0.22f * (fibres - 0.5f) + 0.12f * (fine - 0.5f));
             float cr = late.getFloatRed() + (early.getFloatRed() - late.getFloatRed()) * tone;
             float cg = late.getFloatGreen() + (early.getFloatGreen() - late.getFloatGreen()) * tone;
             float cb = late.getFloatBlue() + (early.getFloatBlue() - late.getFloatBlue()) * tone;
             // Pores: short dark dashes along the grain.
-            const float pore = wStep(0.80f, 0.94f, wNoise(u * 1.9f, v / 5.0f, s0 + 7));
-            const float poreDark = 1.0f - 0.34f * pore;
+            const float pore = wStep(0.72f, 0.97f, wNoise(ring * 1.9f, v / 5.0f, s0 + 7));
+            const float poreDark = 1.0f - (0.10f + 0.13f * line) * pore;
 
             // Convex section lit from the upper left.
             float shade;
             if (left)
             {
-                const float k = (xn - 0.28f) / 0.21f;
-                shade = 0.60f + 0.72f * std::exp(-k * k) + 0.14f * std::exp(-(xn * xn) / 0.0064f);
-                shade *= 1.0f - 0.30f * wStep(0.78f, 1.0f, xn);
+                const float k = (xn - 0.22f) / 0.32f;
+                shade = 0.81f + 0.40f * std::exp(-k * k);
+                shade *= 1.0f - 0.53f * wStep(0.80f, 1.0f, xn);
             }
             else
             {
-                const float k = (xn - 0.26f) / 0.21f;
-                shade = 0.58f + 0.50f * std::exp(-k * k);
-                shade *= 1.0f - 0.40f * wStep(0.66f, 1.0f, xn);
-                shade *= 0.78f + 0.22f * wStep(0.0f, 0.10f, xn);
+                const float k = (xn - 0.28f) / 0.30f;
+                shade = 0.78f + 0.28f * std::exp(-k * k);
+                shade *= 1.0f - 0.55f * wStep(0.72f, 1.0f, xn);
+                shade *= 0.61f + 0.39f * wStep(0.0f, 0.12f, xn);
             }
             // The block darkens toward the foot, never below about 80 percent of its value at the top.
             const float along = 1.0f - 0.20f * wStep(0.30f, 1.0f, v / h);
-            float m = shade * along * poreDark;
-            // Thin varnish streak on the shoulder: the reflection of a tube light.
-            const float sx = left ? 0.24f : 0.22f;
-            const float streak = std::exp(-((xn - sx) * w) * ((xn - sx) * w) / 2.6f)
-                                 * (0.45f + 0.55f * wNoise(v / 240.0f, 3.3f, s0 + 8)) * wStep(10.0f, 70.0f, v) * (1.0f - wStep(h - 90.0f, h - 20.0f, v));
-            const float streakGain = (left ? 0.20f : 0.12f) * streak;
+            const float m = shade * along * poreDark * (0.51f + 0.49f * wStep(0.0f, 0.09f, xn));
+            // The varnish reflects a narrow light and a softer band beside it.
+            const float sx = left ? 0.115f : 0.15f;
+            const float d = (xn - sx) * w + 0.22f * (fine - 0.5f);
+            const float reflection = 0.40f + 0.60f * wNoise(v / 210.0f, 3.3f, s0 + 8);
+            const float streak = (std::exp(-d * d / 2.5f) + 0.44f * std::exp(-d * d / 51.0f)) * reflection;
+            const float streakGain = (left ? 0.25f : 0.18f) * streak;
             cr = cr * m + (0.91f - cr * m) * streakGain;
             cg = cg * m + (0.69f - cg * m) * streakGain;
             cb = cb * m + (0.50f - cb * m) * streakGain;
@@ -296,10 +297,14 @@ void walnutCheek(juce::Graphics& g, Rf r, bool left, float shadowBottom, float s
     g.setColour(black(0.92f));
     g.fillRect(left ? r.getRight() - 1.0f : r.getX(), r.getY(), 1.0f, r.getHeight());
 
-    // The face rolls over into the top: a soft lit gradient where the surface turns up, and a dark crease where
-    // the end-grain cap begins.
-    g.setGradientFill(vgrad(white(left ? 0.10f : 0.06f), juce::Colours::transparentWhite, { r.getX(), r.getY() + 28.0f, r.getWidth(), 70.0f }));
-    g.fillRect(r.getX(), r.getY() + 28.0f, r.getWidth(), 70.0f);
+    // A bevel catches reflected light at the panel joint. Let the highlight at the
+    // crown fade from the slope of the cap, avoiding a horizontal seam in the timber.
+    g.setColour(Colour(0xffffc086).withAlpha(left ? 0.19f : 0.31f));
+    g.fillRect(left ? r.getRight() - 4.0f : r.getX() + 3.0f, r.getY(), 0.9f, r.getHeight());
+    g.setGradientFill(juce::ColourGradient(white(left ? 0.16f : 0.10f), r.getCentreX(), topAt(r.getCentreX()) + 18.0f,
+                                     juce::Colours::transparentWhite, r.getCentreX() + (left ? 14.0f : -14.0f),
+                                     topAt(r.getCentreX()) + 65.0f, false));
+    g.fillRect(r);
 
     // End-grain top: the sloped face of the block, 18 px deep with tight rays and growth rings, a lit chamfer
     // along its upper edge and a dark joint below it.
@@ -314,7 +319,7 @@ void walnutCheek(juce::Graphics& g, Rf r, bool left, float shadowBottom, float s
         juce::Graphics::ScopedSaveState capState(g);
         g.reduceClipRegion(cap);
         const Rf box(r.getX(), r.getY(), r.getWidth(), drop + 18.0f);
-        g.setGradientFill(vgrad(Colour(0xff5c3018), Colour(0xff2e170a), box));
+        g.setGradientFill(vgrad(Colour(0xffaa6944), Colour(0xff542614), box));
         g.fillRect(box);
         const float fanX = r.getCentreX();
         for (float x = box.getX() - 6.0f; x < box.getRight() + 6.0f; x += 1.5f)
@@ -510,7 +515,7 @@ public:
         {
             g.setColour(juce::Colour(0xffb8aa7c));
             g.drawEllipse(0.8f, cy - 4.6f, 9.2f, 9.2f, 1.0f);
-            g.setFont(displayFont(8.0f, juce::Font::bold));
+            g.setFont(displayFont(11.5f, juce::Font::bold));
             g.drawText("i", juce::Rectangle<float>(0.8f, cy - 4.6f, 9.2f, 9.2f), juce::Justification::centred, false);
             area.removeFromLeft(14);
         }
@@ -552,7 +557,7 @@ public:
         }
     }
     // Width of the OVR lamp at the given scale (it grows when the type floor grows).
-    static float lampWidthNow() { return juce::jmax(23.0f, textWidth(displayFont(8.0f, juce::Font::bold), "OVR") + 7.0f); }
+    static float lampWidthNow() { return juce::jmax(23.0f, textWidth(displayFont(11.5f, juce::Font::bold), "OVR") + 7.0f); }
     static float lampWidth(float scale)
     {
         FloorScope floor(scale);
@@ -600,7 +605,7 @@ public:
         g.setColour(art::black(0.8f));
         g.drawRoundedRectangle(lamp, 2.5f, 0.8f);
         g.setColour(alarm ? juce::Colour(0xff2a0a05) : juce::Colour(0xffe0a88c));
-        g.setFont(displayFont(8.0f, juce::Font::bold));
+        g.setFont(displayFont(11.5f, juce::Font::bold));
         g.drawText("OVR", lamp, juce::Justification::centred, false);
     }
     static constexpr int segments = 20;
@@ -648,10 +653,10 @@ public:
         const float sx = (float) getWidth() / geo::lampWell.getWidth();
         FloorScope floor(sx);
         g.addTransform(juce::AffineTransform::scale(sx, (float) getHeight() / geo::lampWell.getHeight()));
-        art::legend(g, "VOICES", { 10.0f, 2.0f, 70.0f, 13.0f }, spacedFont(9.5f, 0.10f), juce::Justification::centredLeft,
-                    juce::Colour(0xffd8c68a), 0.8f);
-        art::legend(g, "MIDI", { 88.0f, 2.0f, 38.0f, 13.0f }, spacedFont(9.5f, 0.10f), juce::Justification::centred,
-                    juce::Colour(0xffd8c68a), 0.8f);
+        art::legend(g, "VOICES", { 10.0f, 2.0f, 70.0f, 13.0f }, spacedFont(13.0f, 0.11f), juce::Justification::centredLeft,
+                    juce::Colour(0xffefdbb0), 0.8f);
+        art::legend(g, "MIDI", { 88.0f, 2.0f, 38.0f, 13.0f }, spacedFont(13.0f, 0.11f), juce::Justification::centred,
+                    juce::Colour(0xffefdbb0), 0.8f);
         for (int i = 0; i < shown.voices.capacity; ++i)
         {
             const bool extended = shown.voices.capacity == 16;
@@ -699,7 +704,7 @@ private:
         g.setGradientFill(juce::ColourGradient(lit ? hue.brighter(0.55f) : hue.withMultipliedBrightness(0.30f), c.x - r * 0.4f, c.y - r * 0.5f,
                                                lit ? hue.darker(0.25f) : hue.withMultipliedBrightness(0.10f), c.x + r, c.y + r, true));
         g.fillEllipse(c.x - r, c.y - r, 2.0f * r, 2.0f * r);
-        g.setColour(art::white(lit ? 0.7f : 0.12f));
+        g.setColour(art::white(lit ? 0.8f : 0.31f));
         g.fillEllipse(c.x - r * 0.55f, c.y - r * 0.75f, r * 0.8f, r * 0.5f);
     }
 
@@ -1712,7 +1717,7 @@ struct Cs80AudioProcessorEditor::Impl final : public juce::Component
         bool any = false;
         for (auto* label : order)
         {
-            label->setFont(displayFont(11.5f * sy, juce::Font::bold));
+            label->setFont(displayFont(13.5f * sy, juce::Font::bold));
             label->setMinimumPixels(art::kLegendFloorPx);
             label->setLeftPad(0);
             auto font = label->getFont();
@@ -1793,7 +1798,7 @@ struct Cs80AudioProcessorEditor::Impl final : public juce::Component
             clip.addRoundedRectangle(plate, 3.0f);
             g.reduceClipRegion(clip);
             art::fillTile(g, art::panelTile(), plate, texel, 7.0f, 3.0f);
-            g.setGradientFill(art::vgrad(art::white(0.05f), juce::Colours::transparentWhite, plate.withHeight(80.0f)));
+            g.setGradientFill(art::vgrad(art::white(0.09f), art::black(0.30f), plate));
             g.fillRect(plate);
         }
         g.setColour(art::white(0.22f));
@@ -1812,82 +1817,122 @@ struct Cs80AudioProcessorEditor::Impl final : public juce::Component
             g.setColour(art::black(0.85f));
             g.drawRoundedRectangle(knuckle, 2.5f, 1.0f);
         }
-        art::legend(g, "MEMORY", { plate.getX() + 10.0f, plate.getY() + 8.0f, 120.0f, 14.0f }, spacedFont(12.0f, 0.18f),
-                    juce::Justification::centredLeft, juce::Colour(0xffe9d695));
-        art::legend(g, "LIFT TO OPEN", { plate.getRight() - 130.0f, plate.getY() + 8.0f, 120.0f, 14.0f }, spacedFont(9.0f, 0.12f),
-                    juce::Justification::centredRight, juce::Colour(0xffb5a878), 0.5f);
+        art::legend(g, "MEMORY", { plate.getX() + 14.0f, plate.getY() + 9.0f, 130.0f, 21.0f }, spacedFont(20.0f, 0.15f),
+                    juce::Justification::centredLeft, juce::Colour(0xffffe0a5));
+        art::legend(g, "LIFT TO OPEN", { plate.getRight() - 135.0f, plate.getY() + 9.0f, 120.0f, 21.0f }, spacedFont(13.0f, 0.09f),
+                    juce::Justification::centredRight, juce::Colour(0xffe8d6b1));
+        art::etchLine(g, plate.getX() + 12, 111, plate.getRight() - 12, 111, 0.40f);
         art::etchRect(g, plate.reduced(4.0f), 3.0f, 0.45f);
-        art::etchLine(g, plate.getX() + 8.0f, geo::memoryLidKey.getY() - 8.0f, plate.getRight() - 8.0f, geo::memoryLidKey.getY() - 8.0f, 0.35f);
+        const auto rail = plate.reduced(6.0f).withTop(405.0f);
+        art::insetShadow(g, rail, 3.0f, 6.0f, 0.65f);
+        art::etchLine(g, rail.getX(), rail.getY(), rail.getRight(), rail.getY(), 0.44f);
         if (optionsVisible)
             paintVoiceSettingsTray(g);
         else
             paintBlockDiagram(g, geo::lidDiagram);
     }
 
-    // The printed diagram: per channel VCO -> HPF -> LPF -> VCA with the sine path around the filters; the sub
-    // oscillator and ring modulator feeding the voices; both channels mixed into tremolo/chorus and the output.
+    // Simplified signal path printed on the cover. Sine bypasses the filters. The
+    // two ranks mix before ring modulation, pedal wah and the ensemble section.
     static void paintBlockDiagram(juce::Graphics& g, juce::Rectangle<float> area)
     {
-        const auto ink = juce::Colour(0xffe6dcbc);
-        const auto font = spacedFont(9.0f, 0.06f);
-        auto box = [&](juce::Rectangle<float> b, const juce::String& text)
+        using Rf = juce::Rectangle<float>;
+        const auto ink = juce::Colour(0xfff3e9cf);
+        const auto foil = juce::Colour(0xffdab880);
+        const auto font = spacedFont(14.0f, 0.06f);
+        auto box = [&](Rf b, const juce::String& text, bool symbol = false)
         {
-            g.setColour(art::black(0.35f));
+            g.setColour(art::black(0.23f));
             g.fillRoundedRectangle(b, 2.0f);
-            art::etchRect(g, b, 2.0f, 0.75f);
-            art::legend(g, text, b, font, juce::Justification::centred, ink, 0.5f);
+            art::etchRect(g, b, 2.0f, 0.90f);
+            art::legend(g, text, symbol ? b.withTrimmedTop(16.0f) : b, font, juce::Justification::centred, ink);
         };
-        auto arrow = [&](float x0, float y, float x1)
+        auto wire = [&](float x0, float y0, float x1, float y1)
         {
-            art::etchLine(g, x0, y, x1 - 3.0f, y, 0.75f);
-            juce::Path head;
-            head.addTriangle(x1, y, x1 - 5.0f, y - 2.8f, x1 - 5.0f, y + 2.8f);
-            g.setColour(juce::Colour(0xffd6bb68).withAlpha(0.68f));
-            g.fillPath(head);
+            art::etchLine(g, x0, y0, x1, y1, 0.85f);
         };
-        const float bw = 44.0f, bh = 19.0f, step = 60.0f;
-        const float x0 = area.getX() + 26.0f;
+        auto arrow = [&](float x0, float y0, float x1, float y1)
+        {
+            juce::Path p;
+            p.addArrow(juce::Line<float>(x0, y0, x1, y1), 1.25f, 6.5f, 5.0f);
+            g.setColour(foil);
+            g.fillPath(p);
+        };
+
+        // Oscillator, high-pass and low-pass responses, amplifier envelope.
+        std::array<juce::Path, 4> symbols;
+        auto& pulse = symbols[0];
+        pulse.startNewSubPath(-11, 4);
+        pulse.lineTo(-11, -4); pulse.lineTo(0, -4); pulse.lineTo(0, 4);
+        pulse.lineTo(11, 4); pulse.lineTo(11, -4);
+        auto& highPass = symbols[1];
+        highPass.startNewSubPath(-11, 4);
+        highPass.cubicTo(-3, 4, -4, -4, 4, -4);
+        highPass.lineTo(11, -4);
+        auto& lowPass = symbols[2];
+        lowPass.startNewSubPath(-11, -4);
+        lowPass.lineTo(-4, -4);
+        lowPass.cubicTo(4, -4, 3, 4, 11, 4);
+        auto& envelope = symbols[3];
+        envelope.startNewSubPath(-12, 4);
+        envelope.lineTo(-7, -5); envelope.lineTo(-2, -1); envelope.lineTo(6, -1); envelope.lineTo(12, 4);
         const char* stages[] = { "VCO", "HPF", "LPF", "VCA" };
+        const float x = area.getX() + 21.0f, y = area.getY();
+        constexpr float bw = 44.0f, bh = 37.0f, step = 59.0f;
+        const float end = x + step * 3 + bw, bus = area.getRight() - 8.0f;
+        const float ringY = y + 193.0f;
+        wire(bus, y + bh * 0.5f, bus, ringY + 15.0f);
         for (int channel = 0; channel < 2; ++channel)
         {
-            const float y = area.getY() + 10.0f + (float) channel * 72.0f;
-            art::legend(g, channel == 0 ? "I" : "II", { area.getX(), y, 22.0f, bh }, spacedFont(11.0f, 0.04f),
-                        juce::Justification::centred, ink, 0.6f);
-            for (int i = 0; i < 4; ++i)
+            const float top = y + (float) channel * 74.0f;
+            art::legend(g, channel == 0 ? "I" : "II", { area.getX(), top, 18.0f, bh }, spacedFont(18.0f, 0.07f),
+                        juce::Justification::centred, foil);
+            for (size_t i = 0; i < symbols.size(); ++i)
             {
-                const juce::Rectangle<float> b(x0 + (float) i * step, y, bw, bh);
-                box(b, stages[i]);
-                arrow(b.getRight() + 1.0f, b.getCentreY(), b.getRight() + step - bw - 1.0f);
+                const Rf b(x + (float) i * step, top, bw, bh);
+                box(b, stages[i], true);
+                g.setColour(foil);
+                g.strokePath(symbols[i], juce::PathStrokeType(1.6f, juce::PathStrokeType::curved),
+                             juce::AffineTransform::translation(b.getCentreX(), top + 11.0f));
+                arrow(b.getRight() + 1.0f, b.getCentreY(), i == 3 ? bus : b.getX() + step - 1.0f, b.getCentreY());
             }
-            // sine path from the oscillator around both filters into the amplifier
-            const float sy = y + bh + 9.0f, sx0 = x0 + bw * 0.5f, sx1 = x0 + 3.0f * step + bw * 0.5f;
-            art::etchLine(g, sx0, y + bh, sx0, sy, 0.6f);
-            art::etchLine(g, sx0, sy, sx1, sy, 0.6f);
-            art::etchLine(g, sx1, sy, sx1, y + bh + 1.0f, 0.6f);
-            art::legend(g, "SINE", { sx0 + 40.0f, sy - 1.0f, 60.0f, 11.0f }, spacedFont(8.0f, 0.10f),
-                        juce::Justification::centred, juce::Colour(0xffcfc4a2), 0.0f);
+            g.setColour(foil);
+            g.fillEllipse(bus - 2.1f, top + bh * 0.5f - 2.1f, 4.2f, 4.2f);
+            const float sy = top + bh + 15.0f, sx0 = x + 0.5f * bw, sx1 = end - 0.5f * bw;
+            const float mid = (sx0 + sx1) * 0.5f;
+            wire(sx0, top + bh, sx0, sy);
+            wire(sx0, sy, mid - 20.0f, sy);
+            wire(mid + 20.0f, sy, sx1, sy);
+            arrow(sx1, sy, sx1, top + bh + 1.0f);
+            art::legend(g, "SINE", { mid - 19.0f, sy - 8.0f, 38.0f, 16.0f }, spacedFont(12.0f, 0.09f),
+                        juce::Justification::centred, foil);
         }
-        // modulation sources under the voices, and the common output chain
-        const float my = area.getY() + 166.0f;
-        box({ x0, my, 70.0f, bh }, "SUB OSC");
-        box({ x0 + 82.0f, my, 70.0f, bh }, "RING MOD");
-        const float busX = x0 + 3.0f * step + bw + 10.0f;
-        art::etchLine(g, busX, area.getY() + 19.5f, busX, my + bh + 36.0f, 0.6f);
-        const juce::Rectangle<float> out(x0 + 82.0f, my + 46.0f, busX - x0 - 82.0f - 6.0f, bh);
-        box(out, "TREMOLO / CHORUS");
-        arrow(busX, out.getCentreY(), out.getRight() + 1.0f);
-        art::legend(g, "OUT", { out.getX() - 42.0f, out.getY(), 36.0f, bh }, font, juce::Justification::centredRight, ink, 0.5f);
-        juce::Path tip;
-        tip.addTriangle(out.getX() - 1.0f, out.getCentreY(), out.getX() + 4.0f, out.getCentreY() - 2.8f, out.getX() + 4.0f, out.getCentreY() + 2.8f);
-        g.setColour(juce::Colour(0xffd6bb68).withAlpha(0.68f));
-        g.fillPath(tip);
+
+        // Modulation destinations and the shared output chain.
+        const float subY = y + 145.0f;
+        box({ x, subY, 80, 30 }, "SUB OSC");
+        arrow(x + 81, subY + 15, x + 102, subY + 15);
+        art::legend(g, "VCO  /  VCF  /  VCA", { x + 104, subY, 117, 30 }, font, juce::Justification::centred, ink);
+        art::etchLine(g, x, subY + 39.0f, end, subY + 39.0f, 0.32f);
+        box({ end - 85, ringY, 85, 30 }, "RING MOD");
+        arrow(bus, ringY + 15, end + 1, ringY + 15);
+        box({ x, ringY, 116, 30 }, "EXP-WAH");
+        arrow(end - 86, ringY + 15, x + 117, ringY + 15);
+        const float fxY = area.getBottom() - 30.0f;
+        arrow(x + 58, ringY + 31, x + 58, fxY - 1);
+        box({ x, fxY, 116, 30 }, "TREMOLO / CHORUS");
+        arrow(x + 117, fxY + 15, end - 57, fxY + 15);
+        art::legend(g, "OUT", { end - 55, fxY, 33, 30 }, font, juce::Justification::centred, ink);
+        g.setColour(foil);
+        g.drawEllipse(end - 16, fxY + 8, 14, 14, 1.5f);
+        g.fillEllipse(end - 12, fxY + 12, 6, 6);
     }
 
     void paintVoiceSettingsTray(juce::Graphics& g)
     {
         const auto well = geo::lidOptions;
         art::recessTray(g, well, 3.0f, juce::Colour(0xff15140f), juce::Colour(0xff0b0a09), 8.0f, 0.8f);
-        art::haloText(g, "VOICE SETTINGS  /  SOFTWARE", { well.getX() + 8, well.getY() + 4, 240, 12 }, spacedFont(8.5f, 0.14f),
+        art::haloText(g, "VOICE SETTINGS  /  SOFTWARE", { well.getX() + 8, well.getY() + 4, 240, 12 }, spacedFont(12.5f, 0.12f),
                       juce::Justification::centredLeft, juce::Colour(0xffcdb878), juce::Colour(0xff13120e));
         for (int channel = 0; channel < 2; ++channel)
             art::legend(g, channel == 0 ? "I" : "II", { well.getX() + 2.0f, 176.0f + (float) channel * 82.0f + 22.0f, 16.0f, 28.0f },
@@ -1917,11 +1962,13 @@ struct Cs80AudioProcessorEditor::Impl final : public juce::Component
         }
     }
 
-    // Toolbar furniture only: the finish itself is the panel's. Controls are laid on the panel, with the
-    // preset display and the output meter as the only recessed wells.
+    // Fixed toolbar furniture around the live program display and controls.
     void paintToolbar(juce::Graphics& g)
     {
         const float left = geo::bodyLeft, width = geo::bodyRight - geo::bodyLeft;
+        const juce::Rectangle<float> rail(left, 0.0f, width, geo::faceTop);
+        g.setGradientFill(art::vgrad(art::black(0.23f), art::black(0.60f), rail));
+        g.fillRect(rail);
         g.setColour(art::white(0.16f));
         g.fillRect(left, 0.0f, width, 1.0f);
         g.setColour(juce::Colour(0xffcdb878).withAlpha(0.5f));
@@ -1931,64 +1978,57 @@ struct Cs80AudioProcessorEditor::Impl final : public juce::Component
         g.setGradientFill(art::vgrad(art::black(0.45f), juce::Colours::transparentBlack, { left, 64.0f, width, 12.0f }));
         g.fillRect(left, 64.0f, width, 12.0f);
 
-        // brand mark: a tiny fader bank on a gold-rimmed badge, then the wordmark
+        // Enamel model badge. The three miniature slider caps pick up the
+        // ivory, green and carmine of the channel rows.
         const auto badge = geo::brandBadge;
-        art::raisedPlate(g, badge, 5.0f, juce::Colour(0xff6b5a30), juce::Colour(0xff2b2312), 0.5f);
-        const auto badgeFace = badge.reduced(2.5f);
-        art::recessTray(g, badgeFace, 3.0f, juce::Colour(0xff15130e), juce::Colour(0xff060504), 6.0f, 0.9f);
-        const juce::Colour caps[] = { juce::Colour(0xffdcd8c4), juce::Colour(0xff2b9a50), juce::Colour(0xffe0205f) };
-        const float capY[] = { 0.62f, 0.30f, 0.50f };
+        art::ambient(g, badge, 4, 4, 0.80f);
+        auto brass = art::vgrad(juce::Colour(0xffffedc1), juce::Colour(0xff6d4829), badge);
+        brass.addColour(0.25, juce::Colour(0xffab8145));
+        brass.addColour(0.67, juce::Colour(0xffe1be80));
+        g.setGradientFill(brass);
+        g.fillRoundedRectangle(badge, 4.0f);
+        const auto badgeFace = badge.reduced(2.2f);
+        art::recessTray(g, badgeFace, 2.8f, juce::Colour(0xff262526), juce::Colour(0xff111111), 4.0f, 0.8f);
+        const juce::Colour caps[] = { juce::Colour(0xffe6dbc1), juce::Colour(0xff50b976), juce::Colour(0xffe6496d) };
+        const float capY[] = { 0.68f, 0.24f, 0.46f };
         for (int i = 0; i < 3; ++i)
         {
-            const float x = badgeFace.getX() + 5.5f + (float) i * 8.2f;
-            g.setColour(art::black(0.9f));
-            g.fillRect(x + 1.5f, badgeFace.getY() + 4.0f, 1.4f, badgeFace.getHeight() - 8.0f);
+            const float x = badgeFace.getCentreX() + (float) (i - 1) * 8.5f;
+            g.setColour(art::white(0.20f));
+            g.fillRoundedRectangle(x - 1.1f, badgeFace.getY() + 4.6f, 3.0f, badgeFace.getHeight() - 7.6f, 1.0f);
+            g.setColour(art::black(0.98f));
+            g.fillRoundedRectangle(x - 1.5f, badgeFace.getY() + 4.0f, 3.0f, badgeFace.getHeight() - 8.0f, 1.0f);
             const float cy = badgeFace.getY() + 4.0f + capY[i] * (badgeFace.getHeight() - 8.0f);
-            g.setGradientFill(art::vgrad(caps[i].brighter(0.3f), caps[i].darker(0.25f), { x - 0.5f, cy - 2.5f, 6.0f, 5.0f }));
-            g.fillRoundedRectangle(x - 0.5f, cy - 2.5f, 6.0f, 5.0f, 0.8f);
+            const juce::Rectangle<float> cap(x - 3.5f, cy - 3.2f, 7.0f, 6.4f);
+            g.fillRoundedRectangle(cap.translated(0.5f, 1.5f), 1.0f);
+            g.setGradientFill(art::vgrad(caps[i].brighter(0.45f), caps[i].darker(0.36f), cap));
+            g.fillRoundedRectangle(cap, 1.0f);
+            g.setColour(art::white(0.75f));
+            g.fillRect(x - 2.7f, cy - 2.5f, 5.4f, 0.9f);
+            g.setColour(art::black(0.55f));
+            g.fillRect(x - 2.7f, cy, 5.4f, 1.1f);
         }
         {
-            const juce::Rectangle<float> word(96, 6, 150, 28);
-            g.setFont(spacedFont(25.0f, 0.10f));
-            g.setColour(art::black(0.8f));
-            g.drawText("CS-80", word.translated(0, 1.5f), juce::Justification::centredLeft, false);
-            g.setGradientFill(art::vgrad(juce::Colour(0xfff6e8ac), juce::Colour(0xffb08d3c), word));
+            const auto word = geo::brandText.withY(1.0f).withHeight(31.0f);
+            const auto face = spacedFont(33.5f, 0.085f, 1.57f);
+            g.setFont(face);
+            g.setColour(art::black(0.90f));
+            g.drawText("CS-80", word.translated(0.8f, 1.9f), juce::Justification::centredLeft, false);
+            g.setColour(art::white(0.45f));
+            g.drawText("CS-80", word.translated(-0.4f, -0.5f), juce::Justification::centredLeft, false);
+            auto foil = art::vgrad(juce::Colour(0xfffff7dc), juce::Colour(0xffba9254), word);
+            foil.addColour(0.48, juce::Colour(0xffffe6ae));
+            g.setGradientFill(foil);
             g.drawText("CS-80", word, juce::Justification::centredLeft, false);
-            if (! art::isSmallEditor())
-                art::legend(g, "REFERENCE EDITION", { 97, 33, 150, 11 }, spacedFont(8.0f, 0.2f), juce::Justification::centredLeft, juce::Colour(0xffb5a678));
+            art::legend(g, "REFERENCE EDITION", { 97, 30, 147, 13 }, spacedFont(12.5f, art::isSmallEditor() ? 0.11f : 0.17f),
+                        juce::Justification::centredLeft, juce::Colour(0xffe4d1ad));
         }
 
-        // preset window: dark glass with a warm backlight, a printed divider after the program number
-        {
-            const auto w = geo::presetWell;
-            art::raisedPlate(g, w.expanded(3.0f), 6.0f, juce::Colour(0xff6c675e), juce::Colour(0xff1f1d19), 0.4f);
-            art::recessTray(g, w, 4.0f, juce::Colour(0xff1a0f07), juce::Colour(0xff090502), 8.0f, 0.9f);
-            juce::Graphics::ScopedSaveState state(g);
-            juce::Path clip; clip.addRoundedRectangle(w.reduced(1.0f), 4.0f);
-            g.reduceClipRegion(clip);
-            g.setGradientFill(juce::ColourGradient(juce::Colour(0xffe39a38).withAlpha(0.26f), w.getX() + 70.0f, w.getCentreY() + 4.0f,
-                                                   juce::Colours::transparentBlack, w.getX(), w.getCentreY(), true));
-            g.fillRect(w);
-            g.setColour(art::black(0.16f));
-            for (float y = w.getY() + 1.0f; y < w.getBottom(); y += 2.0f)
-                g.fillRect(w.getX(), y, w.getWidth(), 0.7f);
-            g.setGradientFill(juce::ColourGradient(art::white(0.10f), w.getX(), w.getY(),
-                                                   juce::Colours::transparentWhite, w.getX() + 120.0f, w.getBottom(), false));
-            g.fillRect(w.withHeight(w.getHeight() * 0.48f));
-            const float dx = geo::presetNumber.getRight() + 3.0f;
-            g.setColour(juce::Colour(0xffd09a3c).withAlpha(0.35f));
-            g.fillRect(dx, w.getY() + 7.0f, 1.0f, w.getHeight() - 14.0f);
-        }
-        // button cluster: one etched outline, the keys sit on the panel
-        art::etchRect(g, geo::cluster, 5.0f, 0.5f);
-        for (float x : { 860.0f, 934.0f, 1010.0f })
-        {
-            g.setColour(art::black(0.5f));
-            g.fillRect(x, 12.0f, 1.0f, 28.0f);
-            g.setColour(art::white(0.07f));
-            g.fillRect(x + 1.0f, 12.0f, 1.0f, 28.0f);
-        }
-        art::etchRect(g, geo::lampWell, 5.0f, 0.5f);
+        // The Studio toolbar paints its own window and key rail. Keep the
+        // surrounding metal continuous right up to the instrument meters.
+        art::recessTray(g, geo::lampWell, 5.0f, juce::Colour(0xff201f1c), juce::Colour(0xff0c0c0b), 7.0f, 0.86f);
+        art::etchRect(g, geo::lampWell, 5.0f, 0.45f);
+        art::etchLine(g, geo::lampWell.getX() + 95.0f, 13.0f, geo::lampWell.getX() + 95.0f, 39.0f, 0.26f);
         // output meter window: a flat bezel around dark glass, the scale printed under the bar
         {
             const auto w = geo::meterWell;
@@ -1996,8 +2036,8 @@ struct Cs80AudioProcessorEditor::Impl final : public juce::Component
             art::recessTray(g, w, 4.0f, juce::Colour(0xff0e0f0c), juce::Colour(0xff050504), 8.0f, 0.9f);
             g.setGradientFill(art::vgrad(art::white(0.07f), juce::Colours::transparentWhite, w.withHeight(w.getHeight() * 0.5f)));
             g.fillRoundedRectangle(w.reduced(1.0f).withHeight(w.getHeight() * 0.5f), 3.0f);
-            art::legend(g, "OUT", { 1264, 6.5f, 46, 11 }, spacedFont(9.5f, 0.1f), juce::Justification::centredLeft, juce::Colour(0xffe0cf94), 0.8f);
-            art::legend(g, "dBFS", { 1264, 34.5f, 46, 11 }, spacedFont(9.5f, 0.06f), juce::Justification::centredLeft, juce::Colour(0xffc4b583), 0.8f);
+            art::legend(g, "OUT", { 1264, 6.5f, 46, 11 }, spacedFont(12.0f, 0.1f), juce::Justification::centredLeft, juce::Colour(0xffe0cf94), 0.8f);
+            art::legend(g, "dBFS", { 1264, 34.5f, 46, 11 }, spacedFont(12.0f, 0.06f), juce::Justification::centredLeft, juce::Colour(0xffc4b583), 0.8f);
             art::etchLine(g, 1315, 11, 1315, 41, 0.35f);
             // dB scale under the bar, on the same 20-segment geometry the bar uses (its OVR lamp takes the right end)
             const float usable = geo::meterBar.getWidth() - MeterBar::lampWidthNow() - 2.0f;
@@ -2009,7 +2049,7 @@ struct Cs80AudioProcessorEditor::Impl final : public juce::Component
                 g.fillRect(x - 0.4f, 26.5f, 0.9f, 3.5f);
                 // -10 keeps its tick but not its number: it would touch -20 and 0 (small editors also drop -60)
                 if (m.first == -10.0f || (art::isSmallEditor() && m.first == -60.0f)) continue;
-                art::legend(g, m.second, { x - 12.0f, 29.5f, 24.0f, 12.0f }, displayFont(9.5f, juce::Font::bold),
+                art::legend(g, m.second, { x - 12.0f, 29.5f, 24.0f, 12.0f }, displayFont(12.0f, juce::Font::bold),
                             juce::Justification::centred, juce::Colour(0xffe6dcbc), 0.0f);
             }
             const float x3 = geo::meterBar.getX() + (-3.0f + 60.0f) / 60.0f * usable;
@@ -2061,22 +2101,17 @@ struct Cs80AudioProcessorEditor::Impl final : public juce::Component
         // ---- one fine crinkle finish for the toolbar, panel and deck ---------
         const juce::Rectangle<float> body(geo::bodyLeft, 0.0f, geo::bodyRight - geo::bodyLeft, geo::deckBottom);
         art::fillTile(g, art::panelTile(), body, texel);
-        // One light over the whole panel: it comes from the upper left, so the left runs bright and the
-        // lower right falls away. Nothing else lights the surface.
-        g.setGradientFill(juce::ColourGradient(art::white(0.05f), 230.0f, 70.0f, juce::Colours::transparentWhite, 1050.0f, 520.0f, true));
+        // Warm key light from above the left cheek and a faint, cooler return
+        // from the right. Both illuminate the same fine enamel relief.
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0x16ffe4c2), 340.0f, 35.0f,
+                                               juce::Colour(0x00ffe4c2), 1050.0f, 510.0f, true));
         g.fillRect(body);
-        g.setGradientFill(juce::ColourGradient(juce::Colours::transparentBlack, 680.0f, 260.0f, art::black(0.13f), 1560.0f, 775.0f, false));
+        g.setGradientFill(juce::ColourGradient(juce::Colours::transparentBlack, 610.0f, 160.0f,
+                                               art::black(0.35f), 1430.0f, 840.0f, false));
         g.fillRect(body);
-        // A large, faint diagonal specular wash from the upper-left light, baked once with the rest of the chassis:
-        // a broad band running from the top left toward the lower right, soft on both sides.
-        {
-            juce::ColourGradient wash(juce::Colours::transparentWhite, 60.0f, -120.0f, juce::Colours::transparentWhite, 980.0f, 700.0f, false);
-            wash.addColour(0.30, juce::Colours::transparentWhite);
-            wash.addColour(0.48, art::white(0.050f));
-            wash.addColour(0.66, juce::Colours::transparentWhite);
-            g.setGradientFill(wash);
-            g.fillRect(body);
-        }
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0x0cb7c8ec), 1420.0f, 58.0f,
+                                               juce::Colour(0x00b7c8ec), 1100.0f, 640.0f, true));
+        g.fillRect(body);
 
         paintTopLip(g);
         seamGroove(g, geo::rowY0[1] + geo::rowTop - 3.0f);
@@ -2106,12 +2141,13 @@ struct Cs80AudioProcessorEditor::Impl final : public juce::Component
 
         // front edge of the control surface over the deck
         const float edge = geo::faceBottom - 8.0f;
-        g.setColour(art::white(0.05f));
-        g.fillRect(geo::bodyLeft, edge, geo::bodyRight - geo::bodyLeft, 8.0f);
-        g.setColour(art::white(0.20f));
-        g.fillRect(geo::bodyLeft, edge, geo::bodyRight - geo::bodyLeft, 1.0f);
-        g.setColour(art::black(0.9f));
-        g.fillRect(geo::bodyLeft, geo::faceBottom - 1.0f, geo::bodyRight - geo::bodyLeft, 1.5f);
+        const juce::Rectangle<float> edgeFace(geo::bodyLeft, edge, geo::bodyRight - geo::bodyLeft, 8.0f);
+        auto fold = art::vgrad(art::white(0.26f), art::black(0.96f), edgeFace);
+        fold.addColour(0.18, art::white(0.07f));
+        fold.addColour(0.33, art::black(0.42f));
+        fold.addColour(0.70, art::black(0.63f));
+        g.setGradientFill(fold);
+        g.fillRect(edgeFace);
 
         deck.paintArt(g);
 
@@ -2181,7 +2217,7 @@ struct Cs80AudioProcessorEditor::Impl final : public juce::Component
         advancedButton.setBounds(rr(geo::advancedBtn));
         panicButton.setBounds(rr(geo::panicBtn));
         outputMeterLabel.setBounds(rr(geo::meterText));
-        outputMeterLabel.setFont(displayFont(11.5f * sy, juce::Font::bold));
+        outputMeterLabel.setFont(displayFont(13.5f * sy, juce::Font::bold));
         outputMeterLabel.setMinimumPixels(art::kLegendFloorPx);
         outputMeterLabel.setJustificationType(juce::Justification::centredLeft);
         outputMeterLabel.setLines(1);

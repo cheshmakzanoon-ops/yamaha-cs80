@@ -24,6 +24,16 @@ const ok = (result, context) => assert.equal(result, 1, `${context}: ${error()}`
 const snapshot = () => Array.from(synth.HEAPF32.subarray(synth._cs80_web_params() >>> 2, (synth._cs80_web_params() >>> 2) + count));
 const metadata = JSON.parse(synth.UTF8ToString(synth._cs80_web_metadata()));
 const catalog = JSON.parse(await readFile(join(directory, 'metadata.json'), 'utf8'));
+// Compare the full published catalog, including its offline slider positions,
+// against the same WASM factory vectors that will be used on first recall.
+assert.equal(synth._cs80_web_factory_values(-1), 0);
+assert.equal(synth._cs80_web_factory_values(metadata.presets.length), 0);
+for (const preset of metadata.presets) {
+  const ptr = synth._cs80_web_factory_values(preset.index);
+  assert.ok(ptr);
+  preset.panel = Array.from(synth.HEAPF32.subarray(ptr >>> 2, (ptr >>> 2) + metadata.params.length),
+    value => Number(value.toPrecision(6)));
+}
 assert.deepEqual(catalog, metadata, 'Published catalog must match this compiled WASM');
 assert.equal(metadata.schema, 1);
 assert.equal(metadata.params.length, 228);
@@ -67,6 +77,12 @@ assert.equal(synth._cs80_web_is_modified(), 0);
 assert.ok(synth._cs80_web_latency_samples() > 0);
 assert.equal(synth._cs80_web_get_param(param('source_performance')), 1);
 assert.equal(synth._cs80_web_get_param(param('parity_mode')), 0);
+
+assert.equal(synth._cs80_web_ribbon(Number.NaN), 0);
+assert.equal(synth._cs80_web_ribbon(1.1), 0);
+ok(synth._cs80_web_ribbon(-0.5), 'Momentary bend');
+ok(synth._cs80_web_ribbon(0), 'Ribbon returns to unison');
+assert.equal(synth._cs80_web_is_modified(), 0, 'Ribbon gestures must not dirty a patch');
 
 function render(frames, blockSize = 128) {
   let leftEnergy = 0;

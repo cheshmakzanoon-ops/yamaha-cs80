@@ -66,7 +66,7 @@ export function setupStudio({ audio, metadata, createControl, showError }) {
   const routeInputs = [];
   const shapes = [];
   const heading = element('div', 'panel-heading');
-  heading.append(element('h3', '', 'Go a little deeper'), element('p', '', 'Route expression, draw envelopes, and explore alternate tunings.'));
+  heading.append(element('h3', '', 'Studio'), element('p', '', 'Route expression, draw envelopes, and explore alternate tunings.'));
   panel.append(heading);
   const readiness = element('p', 'studio-note studio-readiness', 'Start audio to edit the instrument.');
   readiness.setAttribute('role', 'status');

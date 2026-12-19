@@ -1,5 +1,11 @@
 # Factory preset guide
 
+The [current voicing and listening notes](CS80-STUDIO.md) cover all 1,023 programs,
+including the 500 Film Scoring sounds. Use the [bank index](CS80-bank.csv) to
+look up a name, panel number or zero-based host address.
+
+## Earlier library revisions
+
 The **2026.11.8 factory library source candidate** contains **523 existing programs**. Its **521
 musical programs** retain the cumulative reprogramming since the published 2026.11.4 bank;
 **Init Patch** and **Init Circuit** remain starting points. All names, categories and program addresses keep their

@@ -195,16 +195,15 @@ void legend(juce::Graphics& g, const juce::String& text, Rf area, const juce::Fo
     else       g.drawText(text, area, just, false);
 }
 
-// Gold line art of the panel (frames, grouping rules): 1.25 px of gold at about 55 percent over a 1 px dark
-// shadow offset down and to the right, so the line reads as etched into the enamel and holds up at 1x.
-float etchAlpha(float a) { return a < 0.4f ? a : 0.40f + 0.28f * a; }
+// Warm foil over a shallow cut. Keep the group rules more prominent than the perimeter lines.
+float etchAlpha(float a) { return a < 0.4f ? a : 0.20f + 0.68f * a; }
 
 void etchLine(juce::Graphics& g, float x1, float y1, float x2, float y2, float alpha)
 {
     const float a = etchAlpha(alpha);
     g.setColour(black(0.70f * juce::jmin(1.0f, a * 1.6f)));
     g.drawLine(x1 + 0.9f, y1 + 1.0f, x2 + 0.9f, y2 + 1.0f, 1.0f);
-    g.setColour(Colour(0xffd6bb68).withAlpha(a));
+    g.setColour(Colour(0xffe6c48a).withAlpha(a));
     g.drawLine(x1, y1, x2, y2, 1.25f);
 }
 
@@ -213,7 +212,7 @@ void etchRect(juce::Graphics& g, Rf r, float radius, float alpha)
     const float a = etchAlpha(alpha);
     g.setColour(black(0.70f * juce::jmin(1.0f, a * 1.6f)));
     g.drawRoundedRectangle(r.translated(0.9f, 1.0f), radius, 1.0f);
-    g.setColour(Colour(0xffd6bb68).withAlpha(a));
+    g.setColour(Colour(0xffe6c48a).withAlpha(a));
     g.drawRoundedRectangle(r, radius, 1.25f);
 }
 
@@ -223,17 +222,17 @@ void etchRect(juce::Graphics& g, Rf r, float radius, float alpha)
 void bracket(juce::Graphics& g, const juce::String& title, float x, float ruleY, float w,
              float tick, float fontSize, const juce::String& shortTitle)
 {
-    const auto font = spacedFont(fontSize, 0.10f);
+    const auto font = spacedFont(fontSize, 0.085f, 1.03f);
     juce::String text = title;
     if (shortTitle.isNotEmpty() && textWidth(font, text) > w - 4.0f)
         text = shortTitle;
     if (textWidth(font, text) > w - 4.0f)
         text = {};
-    const float gap = text.isEmpty() ? 0.0f : textWidth(font, text) * 0.5f + 8.0f;
+    const float gap = juce::jmin(w * 0.5f, textWidth(font, text) * 0.5f + 8.0f);
     const float mid = x + w * 0.5f;
     if (text.isEmpty())
         etchLine(g, x, ruleY, x + w, ruleY, 0.8f);
-    else
+    else if (gap < w * 0.5f)
     {
         etchLine(g, x, ruleY, mid - gap, ruleY, 0.8f);
         etchLine(g, mid + gap, ruleY, x + w, ruleY, 0.8f);
@@ -241,7 +240,8 @@ void bracket(juce::Graphics& g, const juce::String& title, float x, float ruleY,
     etchLine(g, x, ruleY, x, ruleY + tick, 0.8f);
     etchLine(g, x + w, ruleY, x + w, ruleY + tick, 0.8f);
     if (text.isNotEmpty())
-        legend(g, text, { x, ruleY - 8.0f, w, 16.0f }, font);
+        legend(g, text, { x, ruleY - 8.0f, w, 16.0f }, font, juce::Justification::centred,
+               Colour(0xffffdc9f), 0.82f);
 }
 
 // Soft contact shadow all around an object that stands on the panel (no offset, so it also darkens
@@ -323,7 +323,8 @@ juce::Image makeWrinkleTile(int n, int seed, Colour albedo, float contrast)
             const float nx = -sx * inv, ny = -sy * inv, nz = inv;
             const float diffuse = juce::jmax(0.0f, nx * Lx + ny * Ly + nz * Lz) / Lz;
             const float edge = juce::jlimit(0.0f, 1.0f, (d2 - d1) / (cs * 0.34f));
-            const float groove = 0.50f + 0.50f * std::pow(edge, 0.8f);
+            // The pigment also receives scattered light in the valleys of the finish.
+            const float groove = 0.77f + 0.23f * std::pow(edge, 0.8f);
             const float brushed = 1.0f + 0.016f * (0.55f * rowGain[(size_t) y]
                                                    + 0.45f * rowAmp[(size_t) y] * std::sin(juce::MathConstants<float>::twoPi * (float) rowCycles[(size_t) y] * (float) x / (float) n + rowPhase[(size_t) y]));
             float lum = (0.50f + 0.50f * juce::jlimit(0.0f, 1.4f, diffuse)) * groove * nearest->tone * brushed;
@@ -331,7 +332,7 @@ juce::Image makeWrinkleTile(int n, int seed, Colour albedo, float contrast)
             const float spec = std::pow(ndh, 420.0f) * edge;               // very tight: only the odd facet ever flashes
             auto channel = [&](float albedoChannel, float specTint)
             {
-                const float v = albedoChannel * lum * 255.0f + spec * specTint * 0.17f;
+                const float v = albedoChannel * lum * 255.0f + spec * specTint * 0.055f;
                 return (juce::uint8) juce::jlimit(0, 255, juce::roundToInt(v));
             };
             data.setPixelColour(x, y, Colour(channel(albedo.getFloatRed(), 255.0f), channel(albedo.getFloatGreen(), 248.0f),
@@ -340,10 +341,10 @@ juce::Image makeWrinkleTile(int n, int seed, Colour albedo, float contrast)
     return image;
 }
 
-// The one finish used by the toolbar, panel, deck and memory lid: near-black, neutral to very slightly warm.
+// Neutral graphite enamel. Colour temperature comes from the light on each plane.
 const juce::Image& panelTile()
 {
-    static const juce::Image tile = makeWrinkleTile(256, 5, Colour(0xff1d1c19), 0.46f);
+    static const juce::Image tile = makeWrinkleTile(256, 5, Colour(0xff252526), 0.29f);
     return tile;
 }
 

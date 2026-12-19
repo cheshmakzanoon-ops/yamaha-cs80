@@ -75,6 +75,7 @@ async function harness({ expectedSource, actualSource = 'a'.repeat(40), expectRe
       if (held[note]) held[note]--;
       return 1;
     },
+    _cs80_web_ribbon(position) { calls.push(['ribbon', position]); return 1; },
     _cs80_web_accepts_program_channel(channel) {
       calls.push(['program-channel', channel]);
       return Number(channel >= 1 && channel <= 16 && (!programChannel || channel === programChannel));
@@ -213,6 +214,65 @@ async function harness({ expectedSource, actualSource = 'a'.repeat(40), expectRe
   h.render(5000); // Future quanta larger than the C ABI maximum are split safely.
   assert.ok(h.calls.filter((call) => call[0] === 'render').every((call) => call[2] <= 4096));
   h.render(37, 1); // Mono output never assumes a second output channel exists.
+}
+
+// The ribbon is a momentary controller. A sweep must not edit the patch.
+{
+  const h = await harness();
+  for (const value of [-1, 0, 0.375, 1]) h.send({ type: 'ribbon', value });
+  for (const value of [undefined, NaN, Infinity, '0', -1.01, 1.01]) {
+    h.send({ type: 'ribbon', value, requestId: 87 });
+    assert.match(h.messages.at(-1).error, /Invalid ribbon/);
+  }
+  assert.deepEqual(h.calls, [['ribbon', -1], ['ribbon', 0], ['ribbon', 0.375], ['ribbon', 1]]);
+  h.send({ type: 'state', requestId: 88 });
+  assert.equal(h.messages.at(-1).state.modified, false);
+}
+
+// Pressure uses channel 1's polyphonic MIDI status, at the scheduled sample.
+// Unmatched pressure or release events must never reach live voices.
+{
+  const h = await harness();
+  h.send({ type: 'note-on', note: 64, velocity: 1 });
+  h.send({ type: 'schedule', events: [
+    { time: 0, note: 60, kind: 'on' },
+    { time: 0, note: 64, kind: 'pressure', pressure: 0.75 },
+    { time: 0, note: 64, kind: 'off' },
+    { time: 12 / 48000, note: 60, kind: 'pressure', pressure: 0.5 },
+    { time: 64 / 48000, note: 60, kind: 'pressure', pressure: 1 },
+    { time: 85 / 48000, note: 60, kind: 'off' },
+    { time: 86 / 48000, note: 60, kind: 'pressure', pressure: 0.2 },
+  ] });
+  h.render(64);
+  h.render(64);
+  assert.deepEqual(h.calls.filter(([kind]) => ['render', 'off', 'midi'].includes(kind)).slice(0, 7), [
+    ['render', 0, 12], ['midi', 0xa0, 60, 64], ['render', 12, 52],
+    ['midi', 0xa0, 60, 127], ['render', 64, 21], ['midi', 0xa0, 60, 0], ['off', 85, 60, 1],
+  ]);
+  assert.equal(h.calls.filter(([kind]) => kind === 'midi').length, 3);
+  assert.equal(h.held[64], 1);
+}
+
+{
+  const h = await harness();
+  h.send({ type: 'schedule', events: [
+    { time: 0, note: 60, kind: 'on' },
+    { time: 0, note: 60, kind: 'pressure', pressure: 0.9 },
+    { time: 256 / 48000, note: 60, kind: 'pressure', pressure: 0.5 },
+  ] });
+  h.render(128);
+  const queue = h.processor.queue;
+  for (const pressure of [NaN, -0.01, Infinity, null, undefined, 1.1, '0.5']) {
+    h.send({ type: 'schedule', events: [{ time: 1, note: 60, kind: 'pressure', pressure }], requestId: 23 });
+    assert.match(h.messages.at(-1).error, /Invalid scheduled pressure/);
+    assert.equal(h.processor.queue, queue);
+    assert.equal(h.held[60], 1);
+  }
+  h.send({ type: 'note-on', note: 60, velocity: 0.8 });
+  assert.deepEqual(h.calls.slice(-3), [['midi', 0xa0, 60, 0], ['off', 128, 60, 1], ['on', 128, 60, 0.8, 1]]);
+  h.render(256);
+  assert.deepEqual(h.calls.at(-1), ['render', 128, 256]);
+  assert.equal(h.held[60], 1);
 }
 
 // Replacing/cancelling a sequence releases scheduled keys whose old note-offs

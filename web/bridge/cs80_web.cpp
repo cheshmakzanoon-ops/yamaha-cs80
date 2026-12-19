@@ -439,6 +439,13 @@ CS80_WEB_EXPORT int cs80_web_max_frames(void) { return maxFrames; }
 CS80_WEB_EXPORT int cs80_web_param_count(void) { return cs80::P_numParams; }
 CS80_WEB_EXPORT int cs80_web_preset_count(void) { return static_cast<int>(cs80::programLibrary().size()); }
 
+CS80_WEB_EXPORT const float* cs80_web_factory_values(int index)
+{
+    const auto& bank = cs80::programLibrary();
+    if (index < 0 || static_cast<std::size_t>(index) >= bank.size()) return nullptr;
+    return bank[static_cast<std::size_t>(index)].values.v.data();
+}
+
 CS80_WEB_EXPORT const char* cs80_web_metadata(void)
 {
     static const std::string metadata = makeMetadata();
@@ -544,6 +551,14 @@ CS80_WEB_EXPORT int cs80_web_load_preset(int index)
 
 CS80_WEB_EXPORT int cs80_web_current_preset(void) { return state ? state->preset : -1; }
 CS80_WEB_EXPORT int cs80_web_is_modified(void) { return state && state->modified ? 1 : 0; }
+
+CS80_WEB_EXPORT int cs80_web_ribbon(float displacement)
+{
+    if (!state || !std::isfinite(displacement) || std::abs(displacement) > 1.0f)
+        return reject("Invalid ribbon displacement or inactive synthesizer.");
+    state->forEachActive([&](cs80::Engine& engine) { engine.setRibbon(displacement); });
+    return accept();
+}
 
 CS80_WEB_EXPORT int cs80_web_note_on(int note, float velocity, int channel)
 {

@@ -128,7 +128,8 @@ void CentreRow::buildToneSection(float x0)
             button->setRadioGroupId(0x100 + channel);
             button->setWantsKeyboardFocus(true);
             button->getProperties().set("hardwareTab", true);
-            button->setColour(juce::TextButton::buttonColourId, colours[(size_t) tone]);
+            // The fourth column is a flute above and a brass voice below.
+            button->setColour(juce::TextButton::buttonColourId, channel == 1 && tone == 3 ? redCap() : colours[(size_t) tone]);
             button->onClick = [this, channel, tone]
             {
                 processor.selectHardwareSource(channel, tone);
@@ -172,19 +173,35 @@ void CentreRow::paintToneBezel(juce::Graphics& g) const
     const auto r = toneBezel;
     art::ambient(g, r, 6.0f, 14.0f, 0.55f);
     ui::softShadow(g, r, 5.0f, 0.0f, 3.0f, 8.0f, 0.85f);
-    g.setGradientFill(art::vgrad(juce::Colour(0xff6a655d), juce::Colour(0xff211f1b), r));
+    // A rolled black bezel with a polished upper rim. The long break in
+    // the reflections between the banks makes the two rows easier to scan.
+    auto bezel = art::vgrad(juce::Colour(0xff979188), juce::Colour(0xff110f0d), r);
+    bezel.addColour(0.05, juce::Colour(0xff383732));
+    bezel.addColour(0.93, juce::Colour(0xff24231f));
+    bezel.addColour(0.97, juce::Colour(0xff56524b));
+    g.setGradientFill(bezel);
     g.fillRoundedRectangle(r, 5.0f);
-    g.setColour(art::white(0.35f));
-    g.drawLine(r.getX() + 5, r.getY() + 1, r.getRight() - 5, r.getY() + 1, 1.0f);
+    auto lip = art::hgrad(juce::Colour(0xff6a655f), juce::Colour(0xff514c43), r);
+    lip.addColour(0.15, juce::Colour(0xfff4e1bd));
+    lip.addColour(0.56, juce::Colour(0xff867962));
+    lip.addColour(0.88, juce::Colour(0xffc1ac88));
+    g.setGradientFill(lip);
+    g.drawRoundedRectangle(r.reduced(1.55f), 4.0f, 1.1f);
     const auto well = r.reduced(4.5f);
     art::recessTray(g, well, 3.0f, juce::Colour(0xff0c0b0a), juce::Colour(0xff030303), 16.0f, 1.0f);
     g.setColour(art::black(0.9f));
     g.drawRoundedRectangle(r, 5.0f, 1.0f);
-    // Row markers: large enough to read at a glance and clear of the first tab.
+    const auto divider = well.reduced(3.0f).withSizeKeepingCentre(well.getWidth() - 6.0f, 4.0f);
+    auto rail = art::vgrad(juce::Colour(0xff070707), juce::Colour(0xff050505), divider);
+    rail.addColour(0.38, juce::Colour(0xff4b4944));
+    rail.addColour(0.58, juce::Colour(0xff222120));
+    g.setGradientFill(rail);
+    g.fillRect(divider);
+    // Row markers align with the voice tags above.
     for (int row = 0; row < 2; ++row)
     {
         const float cy = geo::toneTop + (float) row * (geo::toneTabH + geo::toneRowGap) + geo::toneTabH * 0.5f;
-        art::legend(g, row == 0 ? "I" : "II", { r.getX() + 2.0f, cy - 9.0f, 19.0f, 18.0f }, spacedFont(11.5f, 0.04f),
+        art::legend(g, row == 0 ? "I" : "II", { r.getX() + 5.0f, cy - 10.0f, 18.0f, 20.0f }, spacedFont(17.0f, 0.09f, 1.20f),
                     juce::Justification::centred, juce::Colour(0xfff0e6c4), 0.8f);
     }
 }

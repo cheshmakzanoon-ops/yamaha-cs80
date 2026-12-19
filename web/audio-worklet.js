@@ -11,6 +11,7 @@ class CS80Processor extends AudioWorkletProcessor {
     this.queue = [];
     this.queueIndex = 0;
     this.scheduledHeld = new Uint16Array(128);
+    this.scheduledPressure = new Uint8Array(128);
     this.nextMeter = 0;
     this.maxFrames = 4096;
     this.importPointer = 0;
@@ -105,15 +106,31 @@ class CS80Processor extends AudioWorkletProcessor {
     return true;
   }
 
+  setScheduledPressure(note, value) {
+    // Polyphonic key pressure affects every matching voice on this channel.
+    // Never send a stray pressure event to a live key or to an old release.
+    if (!this.scheduledHeld[note] || value === this.scheduledPressure[note]) return;
+    this.synth._cs80_web_midi(0xa0, note, value);
+    this.scheduledPressure[note] = value;
+  }
+
+  releaseScheduledNote(note) {
+    if (!this.scheduledHeld[note]) return;
+    if (this.scheduledHeld[note] === 1) this.setScheduledPressure(note, 0);
+    this.synth._cs80_web_note_off(note, 1);
+    this.scheduledHeld[note]--;
+  }
+
   cancelSchedule(release = true) {
     this.queue.length = 0;
     this.queueIndex = 0;
     if (release) {
       for (let note = 0; note < this.scheduledHeld.length; note++) {
-        for (let count = this.scheduledHeld[note]; count > 0; count--) this.synth._cs80_web_note_off(note, 1);
+        while (this.scheduledHeld[note]) this.releaseScheduledNote(note);
       }
     }
     this.scheduledHeld.fill(0);
+    this.scheduledPressure.fill(0);
   }
 
   stopPhraseForLiveInput() {
@@ -150,6 +167,10 @@ class CS80Processor extends AudioWorkletProcessor {
         case 'note-off':
           if (!this.validNoteMessage(message)) throw new Error('Invalid note or MIDI channel.');
           accepted = s._cs80_web_note_off(message.note, message.channel ?? 1);
+          break;
+        case 'ribbon':
+          if (!Number.isFinite(message.value) || Math.abs(message.value) > 1) throw new Error('Invalid ribbon position.');
+          accepted = s._cs80_web_ribbon(message.value);
           break;
         case 'midi': {
           const d = message.data;
@@ -244,8 +265,18 @@ class CS80Processor extends AudioWorkletProcessor {
           // Queue creation/sorting is outside process(). The callback consumes
           // by index, splitting the render block at each scheduled sample.
           const queue = Array.from(message.events, (event) => {
-            if (!event || !Number.isFinite(event.time) || !Number.isSafeInteger(Math.round(event.time * sampleRate)) || !Number.isInteger(event.note) || event.note < 0 || event.note > 127 || !['on', 'off'].includes(event.kind) || (event.velocity !== undefined && !Number.isFinite(event.velocity))) throw new Error('Invalid scheduled note.');
-            return { frame: Math.max(currentFrame, Math.round(event.time * sampleRate)), note: event.note, kind: event.kind, velocity: event.velocity === undefined ? 0.7 : Math.min(1, Math.max(0, event.velocity)) };
+            if (!event || !Number.isFinite(event.time) || !Number.isSafeInteger(Math.round(event.time * sampleRate))
+              || !Number.isInteger(event.note) || event.note < 0 || event.note > 127
+              || !['on', 'off', 'pressure'].includes(event.kind)
+              || (event.velocity !== undefined && !Number.isFinite(event.velocity))) throw new Error('Invalid scheduled note.');
+            if (event.kind === 'pressure' && (!Number.isFinite(event.pressure) || event.pressure < 0 || event.pressure > 1))
+              throw new Error('Invalid scheduled pressure.');
+            return {
+              frame: Math.max(currentFrame, Math.round(event.time * sampleRate)),
+              note: event.note, kind: event.kind,
+              velocity: event.velocity === undefined ? 0.7 : Math.min(1, Math.max(0, event.velocity)),
+              pressure: event.kind === 'pressure' ? Math.round(event.pressure * 127) : 0,
+            };
           }).sort((a, b) => a.frame - b.frame);
           this.cancelSchedule();
           this.queue = queue;
@@ -293,10 +324,8 @@ class CS80Processor extends AudioWorkletProcessor {
           const event = this.queue[this.queueIndex++];
           if (event.kind === 'on' && event.velocity > 0) {
             if (this.synth._cs80_web_note_on(event.note, event.velocity, 1) === 1) this.scheduledHeld[event.note]++;
-          } else {
-            this.synth._cs80_web_note_off(event.note, 1);
-            if (this.scheduledHeld[event.note]) this.scheduledHeld[event.note]--;
-          }
+          } else if (event.kind === 'pressure') this.setScheduledPressure(event.note, event.pressure);
+          else this.releaseScheduledNote(event.note);
         }
         const next = this.queueIndex < this.queue.length ? this.queue[this.queueIndex].frame - currentFrame : frames;
         const count = Math.min(this.maxFrames, frames - offset, next - offset);

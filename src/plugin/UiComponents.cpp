@@ -445,6 +445,19 @@ void drawWell(juce::Graphics& g, juce::Rectangle<float> r, float radius)
 
 namespace
 {
+// Thin edge reflections reveal the rolled sides of the rocker, including
+// the low facet that faces away from the key light.
+void rockerEdges(juce::Graphics& g, juce::Rectangle<float> facet, bool raised)
+{
+    auto shoulders = art::hgrad(blackInk(0.28f), blackInk(0.72f), facet);
+    shoulders.addColour(0.052, whiteInk(raised ? 0.36f : 0.13f));
+    shoulders.addColour(0.14, whiteInk(0.0f));
+    shoulders.addColour(0.85, blackInk(0.0f));
+    shoulders.addColour(0.94, whiteInk(raised ? 0.09f : 0.045f));
+    g.setGradientFill(shoulders);
+    g.fillRect(facet);
+}
+
 // Glossy black rocker in its cut-out. It tips about the pivot: the half that faces the light is
 // glossy with a highlight along its crest, the other half falls into shadow. On is the upper half
 // (lamp, glyph, amber bar); off is the lower half, much more quietly, so the lit state is the loud one.
@@ -481,7 +494,7 @@ void paintRockerBody(juce::Graphics& g, juce::Rectangle<float> a, bool on, bool 
     // Lit half: glossy black dome, the crest away from the pivot catching the light.
     const float strength = on ? 1.0f : 0.62f;
     {
-        const juce::Colour crest = juce::Colour(0xff565660).withMultipliedBrightness(strength).brighter(lift);
+        const juce::Colour crest = juce::Colour(0xff686660).withMultipliedBrightness(strength).brighter(lift);
         const juce::Colour root = juce::Colour(0xff111115);
         const float cy0 = on ? lit.getY() : lit.getBottom();
         const float cy1 = on ? lit.getBottom() : lit.getY();
@@ -507,6 +520,8 @@ void paintRockerBody(juce::Graphics& g, juce::Rectangle<float> a, bool on, bool 
         g.drawLine(lit.getX() + 0.8f, lit.getY() + 2.0f, lit.getX() + 0.8f, lit.getBottom() - 2.0f, 1.0f);
     }
 
+    rockerEdges(g, lit, true);
+    rockerEdges(g, shade, false);
     // Pivot: a dark groove with a lit bead on the side that is raised, so the tilt direction is plain.
     g.setColour(juce::Colours::black);
     g.drawLine(body.getX(), pivot, body.getRight(), pivot, 1.6f);
@@ -521,13 +536,17 @@ void paintRockerBody(juce::Graphics& g, juce::Rectangle<float> a, bool on, bool 
         g.setGradientFill(juce::ColourGradient(juce::Colour(0xffff9a40).withAlpha(0.26f), body.getCentreX(), lampY,
                                                juce::Colour(0xffff9a40).withAlpha(0.0f), body.getCentreX(), lampY + body.getHeight() * 0.42f, true));
         g.fillRect(upper);
-        const float by = pivot - 4.6f;
-        g.setColour(juce::Colour(0xffe9a22c).withAlpha(0.26f));
-        g.fillRoundedRectangle(body.getX() + 2.0f, by - 1.6f, body.getWidth() - 4.0f, 5.4f, 2.0f);
-        g.setColour(juce::Colour(0xffffc04a));
-        g.fillRoundedRectangle(body.getX() + 4.0f, by, body.getWidth() - 8.0f, 2.2f, 1.1f);
-        g.setColour(whiteInk(0.55f));
-        g.drawLine(body.getX() + 5.0f, by + 0.4f, body.getRight() - 5.0f, by + 0.4f, 0.7f);
+        // Leave a clear gap under the waveform even on the smallest panel.
+        const float stripe = juce::jlimit(1.3f, 2.5f, upper.getHeight() * 0.075f);
+        const auto bar = upper.reduced(3.2f, 0.0f).withTrimmedBottom(0.9f).removeFromBottom(stripe);
+        g.setColour(juce::Colour(0xfff89214).withAlpha(0.26f));
+        g.fillRoundedRectangle(bar.expanded(1.8f, 1.2f), 1.8f);
+        auto glow = art::hgrad(juce::Colour(0xffe47a13), juce::Colour(0xffee8e19), bar);
+        glow.addColour(0.28, juce::Colour(0xffffd34e));
+        glow.addColour(0.45, juce::Colour(0xffffed9a));
+        glow.addColour(0.76, juce::Colour(0xffffca43));
+        g.setGradientFill(glow);
+        g.fillRoundedRectangle(bar, 0.6f);
     }
     // Lamp above the glyph: large, so state does not rest on a speck.
     g.reduceClipRegion(bodyPath.getBounds().toNearestInt()); // the lamp stays inside the housing
@@ -544,13 +563,13 @@ void paintKnobBody(juce::Graphics& g, float cx, float cy, float R)
     g.fillEllipse(cx - R + R * 0.09f, cy - R + R * 0.12f, R * 2.0f, R * 2.0f);
 
     // Skirt: machined black body with a knurled band.
-    g.setGradientFill(juce::ColourGradient(juce::Colour(0xff737379), cx - R * 0.7f, cy - R * 0.8f,
+    g.setGradientFill(juce::ColourGradient(juce::Colour(0xff77746d), cx - R * 0.7f, cy - R * 0.8f,
                                            juce::Colour(0xff0a0a0b), cx + R * 0.8f, cy + R * 0.95f, false));
     g.fillEllipse(cx - R, cy - R, R * 2.0f, R * 2.0f);
 
-    const int teeth = R >= 20.0f ? 48 : (R >= 11.0f ? 36 : 24);
-    const float k0 = R * 0.80f, k1 = R * 0.985f;
-    const float lineW = juce::jmax(0.8f, R * 0.052f);
+    const int teeth = R >= 20.0f ? 40 : (R >= 11.0f ? 24 : 16);
+    const float k0 = R * 0.74f, k1 = R * 0.985f;
+    const float lineW = juce::jmax(0.84f, R * 0.071f);
     for (int i = 0; i < teeth; ++i)
     {
         const float a = kTwoPi * (float) i / (float) teeth;
@@ -558,19 +577,19 @@ void paintKnobBody(juce::Graphics& g, float cx, float cy, float R)
         g.drawLine(cx + std::cos(a) * k0, cy + std::sin(a) * k0, cx + std::cos(a) * k1, cy + std::sin(a) * k1, lineW);
         const float a2 = a + kPi / (float) teeth; // crest between two grooves
         const float lit = facetLight(a2);
-        g.setColour(juce::Colour(0xff26262a).interpolatedWith(juce::Colour(0xffe8e8ee), lit * 0.95f).withAlpha(0.74f));
+        g.setColour(juce::Colour(0xff353433).interpolatedWith(juce::Colour(0xfff1e9d5), lit * 0.98f).withAlpha(0.85f));
         g.drawLine(cx + std::cos(a2) * k0, cy + std::sin(a2) * k0, cx + std::cos(a2) * k1, cy + std::sin(a2) * k1, lineW);
     }
     // Outer rim and chamfer between the knurl and the cap: two machined conic rings.
-    conicRing(g, cx, cy, R - 0.6f, juce::jmax(1.2f, R * 0.07f), juce::Colour(0xff1a1a1d), juce::Colour(0xfff2f2f6), 1.15f);
-    conicRing(g, cx, cy, R * 0.795f, juce::jmax(1.0f, R * 0.05f), juce::Colour(0xff111113), juce::Colour(0xffd0d0d8), 0.9f);
-    g.setColour(blackInk(0.85f));
-    g.drawEllipse(cx - R * 0.765f, cy - R * 0.765f, R * 1.53f, R * 1.53f, juce::jmax(1.0f, R * 0.05f));
+    conicRing(g, cx, cy, R - 0.48f, juce::jmax(0.86f, R * 0.048f), juce::Colour(0xff151616), juce::Colour(0xffbdbbb4), 1.02f);
+    conicRing(g, cx, cy, R * 0.755f, juce::jmax(1.1f, R * 0.077f), juce::Colour(0xff312b23), juce::Colour(0xfff7edcf), 1.10f);
+    g.setColour(blackInk(0.89f));
+    g.drawEllipse(cx - R * 0.711f, cy - R * 0.711f, R * 1.422f, R * 1.422f, juce::jmax(0.9f, R * 0.044f));
 
     // Cap: dark satin disc with fine circular brushing and a conic specular sheen.
-    const float rc = R * 0.745f;
-    g.setGradientFill(juce::ColourGradient(juce::Colour(0xff5f5f66), cx - rc * 0.42f, cy - rc * 0.5f,
-                                           juce::Colour(0xff0b0b0c), cx + rc * 0.75f, cy + rc * 0.9f, true));
+    const float rc = R * 0.68f;
+    g.setGradientFill(juce::ColourGradient(juce::Colour(0xff43423e), cx - rc * 0.42f, cy - rc * 0.5f,
+                                           juce::Colour(0xff080807), cx + rc * 0.75f, cy + rc * 0.9f, true));
     g.fillEllipse(cx - rc, cy - rc, rc * 2.0f, rc * 2.0f);
     {
         juce::Graphics::ScopedSaveState state(g);
@@ -607,7 +626,7 @@ void paintKnobBody(juce::Graphics& g, float cx, float cy, float R)
             g.fillPath(wedge);
         }
     }
-    conicRing(g, cx, cy, rc - 0.4f, juce::jmax(0.9f, R * 0.04f), juce::Colour(0xff161618), juce::Colour(0xffc8c8d0), 0.8f);
+    conicRing(g, cx, cy, rc - 0.4f, juce::jmax(0.9f, R * 0.04f), juce::Colour(0xff161618), juce::Colour(0xffc5c3ba), 0.86f);
 
     // Centre dimple.
     const float dr = R * 0.13f;
@@ -642,19 +661,18 @@ void drawKnob(juce::Graphics& g, juce::Point<float> centre, float r, float angle
     const float cx = std::round(centre.x), cy = std::round(centre.y);
     blit(g, entry, cx - (float) size * 0.5f, cy - (float) size * 0.5f);
 
-    // Indicator: a cream line on the cap that continues over the chamfer to the skirt edge.
-    const float w = juce::jmax(1.5f, rq * 0.11f);
-    const float s = std::sin(angle), c = -std::cos(angle);
-    const float x0 = cx + s * rq * 0.22f, y0 = cy + c * rq * 0.22f;
-    const float x1 = cx + s * rq * 0.70f, y1 = cy + c * rq * 0.70f;
-    juce::Path line;
-    line.startNewSubPath(x0, y0);
-    line.lineTo(x1, y1);
-    const juce::PathStrokeType stroke(w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
-    g.setColour(blackInk(0.7f));
-    g.strokePath(line, stroke, juce::AffineTransform::translation(w * 0.35f, w * 0.5f));
-    g.setColour(juce::Colour(0xfff3ecd4));
-    g.strokePath(line, stroke);
+    // The index is cut straight across cap, chamfer and knurled skirt.
+    // Its dark kerf keeps it visible even against the polished rim.
+    const float w = juce::jmax(1.6f, rq * 0.135f);
+    const juce::Point<float> direction(std::sin(angle), -std::cos(angle));
+    const juce::Point<float> pivot(cx, cy);
+    const juce::Line<float> index(pivot + direction * (rq * 0.18f), pivot + direction * (rq * 0.94f));
+    g.setColour(blackInk(0.92f));
+    g.drawLine(index, w + 1.4f);
+    g.setColour(juce::Colour(0xfffff4cd));
+    g.drawLine(index, w);
+    g.setColour(juce::Colour(0xffe2b86f));
+    g.drawLine({ pivot + direction * (rq * 0.78f), index.getEnd() }, w);
 }
 
 void drawScrew(juce::Graphics& g, juce::Point<float> c, float r, float turn)
@@ -1237,28 +1255,33 @@ void drawJewelLamp(juce::Graphics& g, juce::Point<float> c, float r, juce::Colou
 {
     if (on)
         drawLampGlow(g, c, r * 3.4f, colour, 0.9f);
-    // Brass bezel, then the jewel.
+    // A rolled brass eyelet around the glass with two reflected edges.
     const float rb = r * 1.32f;
-    g.setGradientFill(juce::ColourGradient(juce::Colour(0xffe1cd92), c.x - rb * 0.7f, c.y - rb * 0.9f,
-                                           juce::Colour(0xff40331a), c.x + rb * 0.8f, c.y + rb, false));
+    juce::ColourGradient brass(juce::Colour(0xff625332), c.x - rb * 0.72f, c.y - rb * 0.72f,
+                               juce::Colour(0xff9f7640), c.x + rb * 0.72f, c.y + rb * 0.72f, false);
+    brass.addColour(0.12, juce::Colour(0xfffbe2a3));
+    brass.addColour(0.38, juce::Colour(0xff8b764e));
+    brass.addColour(0.73, juce::Colour(0xff281d13));
+    g.setGradientFill(brass);
     g.fillEllipse(c.x - rb, c.y - rb, rb * 2.0f, rb * 2.0f);
-    g.setColour(blackInk(0.65f));
-    g.fillEllipse(c.x - r * 1.04f, c.y - r * 1.04f, r * 2.08f, r * 2.08f);
+    g.setColour(blackInk(0.88f));
+    g.fillEllipse(c.x - r * 1.09f, c.y - r * 1.09f, r * 2.18f, r * 2.18f);
     // Off: dark smoked glass with only a trace of the lamp colour, so it never reads as lit.
     const auto dark = juce::Colour(0xff0c0a09).interpolatedWith(colour, 0.10f);
-    juce::ColourGradient jewel(on ? colour.brighter(0.9f) : dark.brighter(0.25f),
-                               c.x - r * 0.28f, c.y - r * 0.34f,
-                               on ? colour.darker(0.35f) : juce::Colour(0xff040302), c.x + r * 0.8f, c.y + r * 0.9f, true);
-    jewel.addColour(0.55, on ? colour : dark);
+    juce::ColourGradient jewel(on ? juce::Colour(0xfffffbd5) : dark.brighter(0.14f),
+                               c.x - r * 0.12f, c.y - r * 0.18f,
+                               on ? colour.darker(0.86f) : juce::Colour(0xff040302), c.x + r * 0.78f, c.y + r * 0.75f, true);
+    jewel.addColour(0.27, on ? colour.interpolatedWith(juce::Colour(0xfffff1ac), 0.70f) : dark);
+    jewel.addColour(0.62, on ? colour : dark.darker(0.33f));
     g.setGradientFill(jewel);
     g.fillEllipse(c.x - r, c.y - r, r * 2.0f, r * 2.0f);
-    g.setColour(whiteInk(on ? 0.75f : 0.10f));
-    g.fillEllipse(c.x - r * 0.5f, c.y - r * 0.62f, r * 0.55f, r * 0.42f);
+    g.setColour(whiteInk(on ? 0.92f : 0.31f));
+    g.fillEllipse(c.x - r * 0.60f, c.y - r * 0.67f, r * 0.63f, r * 0.41f);
 }
 
 void drawFaderSlot(juce::Graphics& g, float cx, float top, float bottom, float s)
 {
-    const float slotW = 7.4f * s;
+    const float slotW = 7.2f * s;
     const float rr = slotW * 0.5f;
     const juce::Rectangle<float> body(cx - rr, top, slotW, bottom - top);
     // Cut edge: lit chamfer on the lower right, shadowed wall on the upper left.
@@ -1266,33 +1289,37 @@ void drawFaderSlot(juce::Graphics& g, float cx, float top, float bottom, float s
     g.fillRoundedRectangle(body.expanded(0.8f * s).translated(0.55f * s, 1.05f * s), rr + 0.8f * s);
     g.setColour(blackInk(0.75f));
     g.fillRoundedRectangle(body.expanded(0.9f * s).translated(-0.4f * s, -0.8f * s), rr + 0.9f * s);
-    // The floor of the slot is dark steel, not a black pit: lighter toward the lit right wall.
-    g.setGradientFill(juce::ColourGradient(juce::Colour(0xff0a0908), body.getX(), 0.0f,
-                                           juce::Colour(0xff1d1b17), body.getRight(), 0.0f, false));
+    // A folded black channel with the return lip facing the upper-left
+    // light. The core stays darker than the panel on either side.
+    auto channel = art::hgrad(juce::Colour(0xff030302), juce::Colour(0xff534e45), body);
+    channel.addColour(0.20, juce::Colour(0xff050504));
+    channel.addColour(0.43, juce::Colour(0xff1a1815));
+    channel.addColour(0.62, juce::Colour(0xff0e0d0b));
+    channel.addColour(0.80, juce::Colour(0xff060604));
+    g.setGradientFill(channel);
     g.fillRoundedRectangle(body, rr);
     {
         juce::Graphics::ScopedSaveState state(g);
         juce::Path clip;
         clip.addRoundedRectangle(body, rr);
         g.reduceClipRegion(clip);
-        // Inner shadow: a crisp 1px wall on the upper left plus a soft falloff, so the slot reads as cut in.
-        g.setGradientFill(juce::ColourGradient(blackInk(0.88f), 0.0f, body.getY(),
-                                               juce::Colours::transparentBlack, 0.0f, body.getY() + 12.0f * s, false));
-        g.fillRect(body);
-        g.setGradientFill(juce::ColourGradient(blackInk(0.80f), body.getX(), 0.0f,
-                                               juce::Colours::transparentBlack, body.getX() + 2.8f * s, 0.0f, false));
-        g.fillRect(body);
-        // A faint lit floor strip down the middle of the slot, so the rail reads as steel below the cap.
-        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff3a3730).withAlpha(0.0f), 0.0f, body.getY(),
-                                               juce::Colour(0xff3a3730).withAlpha(0.55f), 0.0f, body.getBottom(), false));
-        g.fillRect(body.getX() + body.getWidth() * 0.34f, body.getY(), body.getWidth() * 0.32f, body.getHeight());
-        g.setColour(blackInk(1.0f));
-        g.fillRect(body.getX(), body.getY(), body.getWidth(), 1.0f);
-        g.fillRect(body.getX(), body.getY(), 1.0f, body.getHeight());
-        // Lit inner wall on the lower right.
-        g.setColour(whiteInk(0.20f));
-        g.fillRect(body.getRight() - 1.0f, body.getY() + 3.0f * s, 1.0f, body.getHeight() - 6.0f * s);
 
+        // Split reflections on the exposed steel guide, disappearing into
+        // the felt at both ends. This whole layer is cached with the scale.
+        auto steel = art::vgrad(whiteInk(0.0f), whiteInk(0.0f), body);
+        steel.addColour(0.19, whiteInk(0.05f));
+        steel.addColour(0.44, whiteInk(0.12f));
+        steel.addColour(0.60, whiteInk(0.04f));
+        steel.addColour(0.83, whiteInk(0.095f));
+        g.setGradientFill(steel);
+        g.fillRect(cx - 0.9f * s, top, 0.9f * s, bottom - top);
+        auto falloff = art::vgrad(blackInk(0.88f), blackInk(0.66f), body);
+        falloff.addColour(0.14, blackInk(0.0f));
+        falloff.addColour(0.83, blackInk(0.0f));
+        g.setGradientFill(falloff);
+        g.fillRect(body);
+        g.setColour(whiteInk(0.15f));
+        g.fillRect(body.getRight() - s, top + 3.0f * s, s, body.getHeight() - 6.0f * s);
     }
     // Steel end stops: the cap rests against them, so a cap at either end sits inside the slot.
     const float stopH = 2.4f * s;
@@ -1300,7 +1327,9 @@ void drawFaderSlot(juce::Graphics& g, float cx, float top, float bottom, float s
     {
         const juce::Rectangle<float> stop(cx - slotW * 0.5f - 0.2f * s, end == 0 ? top + 0.4f * s : bottom - 0.4f * s - stopH,
                                           slotW + 0.4f * s, stopH);
-        juce::ColourGradient steel(juce::Colour(0xffa6a296), 0.0f, stop.getY(), juce::Colour(0xff4a4842), 0.0f, stop.getBottom(), false);
+        auto steel = art::hgrad(juce::Colour(0xff514c40), juce::Colour(0xff332f29), stop);
+        steel.addColour(0.24, juce::Colour(0xffb9b19e));
+        steel.addColour(0.52, juce::Colour(0xff777064));
         g.setGradientFill(steel);
         g.fillRoundedRectangle(stop, 0.9f * s);
         g.setColour(whiteInk(0.55f));
@@ -1321,11 +1350,13 @@ void faderCapImpl(juce::Graphics& g, juce::Point<float> centre, float faceWidth,
     const float ex = (drag ? 3.6f : 2.8f) * s, ey = (drag ? 5.0f : 4.0f) * s;
     const float lift = drag ? 0.9f * s : 0.0f;
     const juce::Rectangle<float> face(centre.x - faceW * 0.5f - lift, centre.y - faceH * 0.5f - lift, faceW, faceH);
-    const float rad = 1.7f * s;
+    const float rad = 2.0f * s;
     const bool pale = c.getPerceivedBrightness() > 0.60f;
     const bool dark = c.getPerceivedBrightness() < 0.30f;
-    // Dark plastic is lifted toward a charcoal so the top face does not sink into the panel.
-    const juce::Colour fc = dark ? c.brighter(0.12f) : c;
+    // Dyed plastic holds its colour on the crown. Highlights are confined
+    // to the curved shoulders so the green and crimson stay distinct.
+    const auto fc = dark ? c.brighter(0.105f)
+                         : c.withMultipliedBrightness(pale ? 1.08f : 1.18f).withMultipliedSaturation(1.10f);
 
     // Hover / drag: warm light spilling around the cap.
     if (hover || drag)
@@ -1334,21 +1365,31 @@ void faderCapImpl(juce::Graphics& g, juce::Point<float> centre, float faceWidth,
 
     // Cast shadow on the panel, displaced along the light direction; it grows when dragged.
     softShadow(g, { face.getX() + ex, face.getY() + ey, faceW, faceH }, rad,
-               (drag ? 4.2f : 3.0f) * s, (drag ? 5.0f : 3.6f) * s, 3.4f * s, drag ? 0.52f : 0.36f);
+               (drag ? 3.8f : 2.3f) * s, (drag ? 4.6f : 3.2f) * s, 3.5f * s, drag ? 0.66f : 0.49f);
     // Tight contact shadow right under the walls where the cap meets the slot and panel.
     g.setColour(blackInk(drag ? 0.62f : 0.50f));
     g.fillRoundedRectangle({ face.getX() + ex * 0.8f, face.getY() + ey * 0.9f, faceW + 0.6f * s, faceH + 0.8f * s }, rad);
 
+    // Undercut where the moulding meets the post. Overlapping the shell
+    // also keeps the panel from showing through its antialiased seams.
+    g.setColour(c.darker(1.2f));
+    g.fillRoundedRectangle(face.translated(ex, ey), rad);
     // Right and front faces (away from the light).
     juce::Path right;
     right.addQuadrilateral(face.getRight(), face.getY() + 1.0f * s, face.getRight() + ex, face.getY() + ey,
                            face.getRight() + ex, face.getBottom() + ey, face.getRight(), face.getBottom());
-    g.setGradientFill(juce::ColourGradient(c.darker(0.55f), 0.0f, face.getY(), c.darker(0.92f), 0.0f, face.getBottom() + ey, false));
+    auto end = art::vgrad(fc.darker(0.26f), c.darker(1.8f), face);
+    end.addColour(0.34, c.darker(0.86f));
+    end.addColour(0.66, c.darker(0.57f));
+    g.setGradientFill(end);
     g.fillPath(right);
     juce::Path front;
     front.addQuadrilateral(face.getX() + 1.0f * s, face.getBottom(), face.getRight(), face.getBottom(),
                            face.getRight() + ex, face.getBottom() + ey, face.getX() + ex, face.getBottom() + ey);
-    g.setGradientFill(juce::ColourGradient(c.darker(0.28f), 0.0f, face.getBottom(), c.darker(0.78f), 0.0f, face.getBottom() + ey, false));
+    auto skirt = art::vgrad(c.darker(0.38f), c.darker(1.6f), front.getBounds());
+    skirt.addColour(0.32, c.darker(0.16f));
+    skirt.addColour(0.76, c.darker(0.72f));
+    g.setGradientFill(skirt);
     g.fillPath(front);
     g.setColour(c.brighter(0.6f).withAlpha(0.32f));
     g.drawLine(face.getX() + 1.5f * s, face.getBottom() + 0.5f, face.getRight() - 0.5f, face.getBottom() + 0.5f, 0.9f);
@@ -1360,23 +1401,28 @@ void faderCapImpl(juce::Graphics& g, juce::Point<float> centre, float faceWidth,
     g.setGradientFill(juce::ColourGradient(fc.brighter(pale ? 0.45f : 0.85f), face.getX(), face.getY(),
                                            fc.darker(0.40f), face.getRight(), face.getBottom(), false));
     g.fillRoundedRectangle(face, rad);
-    const auto plate = face.reduced(1.25f * s);
+    const auto plate = face.reduced(1.05f * s);
     const float lightUp = drag ? 0.14f : (hover ? 0.08f : 0.0f);
-    g.setGradientFill(juce::ColourGradient(fc.brighter(0.30f + lightUp), plate.getX(), plate.getY(),
-                                           fc.darker(0.16f - lightUp * 0.5f), plate.getX(), plate.getBottom(), false));
+    auto crown = art::vgrad(fc.brighter(0.26f + lightUp), fc.darker(0.32f), plate);
+    crown.addColour(0.24, fc.brighter(0.09f + lightUp));
+    crown.addColour(0.48, fc.darker(0.15f - lightUp));
+    crown.addColour(0.77, fc.brighter(0.04f + lightUp));
+    g.setGradientFill(crown);
     g.fillRoundedRectangle(plate, rad * 0.7f);
     {
         juce::Graphics::ScopedSaveState state2(g);
         juce::Path clip;
         clip.addRoundedRectangle(plate, rad * 0.7f);
         g.reduceClipRegion(clip);
-        // Glossy sheen: a diagonal window reflection from the upper left.
-        g.setGradientFill(juce::ColourGradient(whiteInk(pale ? 0.22f : (dark ? 0.20f : 0.15f)), plate.getX(), plate.getY(),
-                                               whiteInk(0.0f), plate.getX() + plate.getWidth() * 0.55f, plate.getY() + plate.getHeight() * 0.85f, false));
+        // The two ends roll down toward the panel. The key light catches
+        // the left radius and a much weaker reflection catches the right.
+        auto roll = art::hgrad(blackInk(0.14f), blackInk(0.42f), plate);
+        roll.addColour(0.065, whiteInk(dark ? 0.36f : 0.21f));
+        roll.addColour(0.19, whiteInk(0.015f));
+        roll.addColour(0.82, blackInk(0.025f));
+        roll.addColour(0.935, whiteInk(0.10f));
+        g.setGradientFill(roll);
         g.fillRect(plate);
-        // Moulded plastic, not jelly: a thin lit top edge and fine micro-grain, with no bright streak.
-        g.setColour(whiteInk(pale ? 0.60f : 0.40f));
-        g.fillRect(plate.getX() + 0.6f * s, plate.getY(), plate.getWidth() - 1.2f * s, juce::jmax(0.7f, 0.8f * s));
         {
             juce::Random grain(97 + (variant & 3) * 13 + (int) faceW);
             const int specks = (int) (plate.getWidth() * plate.getHeight() * 0.55f);
@@ -1389,48 +1435,39 @@ void faderCapImpl(juce::Graphics& g, juce::Point<float> centre, float faceWidth,
                 g.fillRect(px, py, 0.8f * s, 0.8f * s);
             }
         }
-        g.setColour(blackInk(0.18f));
-        g.fillRect(plate.getX(), plate.getBottom() - 1.4f * s, plate.getWidth(), 1.4f * s);
-
-        // Grip grooves either side of the centre index line.
-        const int pairs = faceH >= 11.0f ? 2 : (faceH >= 8.0f ? 1 : 0);
-        const float gap = 2.35f * s;
+        // Two thumb ribs around a wide inlaid position marker. The recessed
+        // channel behind it separates the marker from reflected light on the ribs.
         const float yc = plate.getCentreY();
-        for (int k = 1; k <= pairs; ++k)
-            for (int side = -1; side <= 1; side += 2)
-            {
-                const float y = yc + (float) side * (float) k * gap;
-                g.setColour(blackInk(pale ? 0.30f : 0.50f));
-                g.fillRect(plate.getX() + 2.2f * s, y - 0.45f * s, plate.getWidth() - 4.4f * s, 0.9f * s);
-                g.setColour(whiteInk(pale ? 0.55f : 0.15f));
-                g.fillRect(plate.getX() + 2.2f * s, y + 0.45f * s, plate.getWidth() - 4.4f * s, 0.8f * s);
-            }
-        const float lw = juce::jmax(1.0f, 1.3f * s);
-        g.setColour(blackInk(0.45f));
-        g.fillRect(plate.getX() + 1.5f * s, yc - lw * 0.5f + 0.9f, plate.getWidth() - 3.0f * s, lw);
-        if (pale)
+        const float inset = 2.1f * s;
+        const float ribW = plate.getWidth() - inset * 2.0f;
+        for (float side : { -1.0f, 1.0f })
         {
-            g.setColour(juce::Colour(0xff2a2822));
-            g.fillRect(plate.getX() + 1.5f * s, yc - lw * 0.5f, plate.getWidth() - 3.0f * s, lw);
+            const float y = yc + side * 3.45f * s;
+            g.setColour(blackInk(pale ? 0.32f : 0.46f));
+            g.fillRoundedRectangle(plate.getX() + inset, y, ribW, 1.08f * s, 0.45f * s);
+            g.setColour(whiteInk(pale ? 0.80f : 0.38f));
+            g.fillRoundedRectangle(plate.getX() + inset, y - 0.78f * s, ribW, 0.82f * s, 0.40f * s);
         }
-        else
-        {
-            // Bright cream index ridge with a little light spilling onto the plastic either side.
-            g.setColour(juce::Colour(0xffffefc4).withAlpha(0.20f));
-            g.fillRect(plate.getX() + 1.5f * s, yc - lw * 1.4f, plate.getWidth() - 3.0f * s, lw * 2.8f);
-            g.setColour(juce::Colour(0xfffff6dc));
-            g.fillRect(plate.getX() + 1.5f * s, yc - lw * 0.5f, plate.getWidth() - 3.0f * s, lw);
-        }
+        const float lw = juce::jmax(1.3f, 1.85f * s);
+        const juce::Rectangle<float> mark(plate.getX() + 0.8f * s, yc - lw * 0.5f,
+                                          plate.getWidth() - 1.6f * s, lw);
+        g.setColour(whiteInk(pale ? 0.76f : 0.24f));
+        g.fillRoundedRectangle(mark.expanded(0.55f * s).translated(0.0f, 0.65f * s), 0.60f * s);
+        g.setColour(blackInk(pale ? 0.40f : 0.72f));
+        g.fillRoundedRectangle(mark.expanded(0.55f * s), 0.60f * s);
+        g.setGradientFill(pale ? art::vgrad(juce::Colour(0xff110e0a), juce::Colour(0xff353129), mark)
+                               : art::vgrad(juce::Colour(0xfffffef0), juce::Colour(0xffffebbf), mark));
+        g.fillRoundedRectangle(mark, 0.40f * s);
     }
     // Rim light on the upper-left edges and a clear specular glint.
-    g.setColour(whiteInk(pale ? 0.85f : (dark ? 0.95f : 0.70f)));
+    g.setColour(whiteInk(pale ? 0.80f : (dark ? 0.72f : 0.56f)));
     g.drawLine(face.getX() + rad, face.getY() + 0.55f, face.getRight() - rad, face.getY() + 0.55f, dark ? 1.1f : 0.9f);
     g.setColour(whiteInk(dark ? 0.62f : 0.38f));
     g.drawLine(face.getX() + 0.55f, face.getY() + rad, face.getX() + 0.55f, face.getBottom() - rad, dark ? 1.1f : 0.9f);
     if (! pale)
     {
         // A faint halo just outside the top-left edge separates dark plastic from the dark panel.
-        g.setColour(whiteInk(dark ? 0.26f : 0.12f));
+        g.setColour(whiteInk(dark ? 0.17f : 0.08f));
         g.drawLine(face.getX() + rad, face.getY() - 0.5f, face.getRight() - rad, face.getY() - 0.5f, 1.0f);
         g.drawLine(face.getX() - 0.5f, face.getY() + rad, face.getX() - 0.5f, face.getBottom() - rad, 1.0f);
     }
@@ -1768,7 +1805,7 @@ void drawRockerSwitch(juce::Graphics& g, juce::Rectangle<float> bounds, bool on,
         {
             // Pressed in (on) is the loud state; the off paddle is only a quiet charcoal.
             const float k = on ? 1.0f : 0.60f;
-            g.setGradientFill(juce::ColourGradient(juce::Colour(0xff55555f).withMultipliedBrightness(k).brighter(lift), 0.0f, outerY,
+            g.setGradientFill(juce::ColourGradient(juce::Colour(0xff67645d).withMultipliedBrightness(k).brighter(lift), 0.0f, outerY,
                                                    juce::Colour(0xff0f0f12), 0.0f, pivotY, false));
             g.fillRect(r);
             g.setGradientFill(juce::ColourGradient(whiteInk(0.15f * k), r.getX(), r.getY(),
@@ -1792,6 +1829,7 @@ void drawRockerSwitch(juce::Graphics& g, juce::Rectangle<float> bounds, bool on,
             const float ry = topFacet ? r.getY() + 0.7f : r.getBottom() - 0.7f;
             g.drawLine(r.getX() + 1.0f, ry, r.getRight() - 1.0f, ry, 0.9f);
         }
+        rockerEdges(g, r, raised);
     };
     facet(geo.upper, litUpper, true);
     facet(geo.lower, ! litUpper, false);
@@ -1873,10 +1911,10 @@ struct TabGeometry
 // The face leaves a margin of bezel all round, where the lit lamp bleeds its halo.
 TabGeometry tabGeometry(juce::Rectangle<float> b, bool lit, bool pressed)
 {
-    const float k = b.getWidth() < 30.0f ? 0.065f : 0.08f; // compact tabs give the legend more of their width
+    const float k = b.getWidth() < 30.0f ? 0.062f : 0.072f; // compact tabs give the legend more of their width
     const float m = juce::jlimit(1.5f, 3.2f, b.getWidth() * k);
     const float d = juce::jlimit(1.5f, 3.2f, b.getWidth() * k);
-    const float travel = pressed ? d * 0.8f : (lit ? d * 0.45f : 0.0f);
+    const float travel = pressed ? d * 0.88f : (lit ? d * 0.61f : 0.0f);
     return { b.reduced(m).withTrimmedRight(d).withTrimmedBottom(d).translated(travel, travel), d - travel,
              juce::jlimit(1.6f, 3.2f, b.getWidth() * 0.07f) };
 }
@@ -1893,10 +1931,8 @@ float contrastBetween(juce::Colour a, juce::Colour b)
     return (juce::jmax(la, lb) + 0.05f) / (juce::jmin(la, lb) + 0.05f);
 }
 
-// Translucent plastic: dull and dim while the lamp is off, bright with the lamp rising from the
-// bottom when lit. One ink rule for every family: whichever of the near-black ink (21,18,12) and the
-// cream ink has more contrast on the plastic wins, and the plastic is nudged lighter or darker until
-// that contrast is at least 4.8:1 (unlit tabs only; lit plastic keeps its colour).
+// Each family keeps its own pigment even with the bulb off. A warm
+// incandescent backlight diffuses upward from the slit in the lower edge.
 struct TabPlastic
 {
     juce::Colour body, top, mid, bottom, lamp, ink;
@@ -1904,37 +1940,33 @@ struct TabPlastic
 
 TabPlastic tabPlastic(juce::Colour c, bool lit)
 {
-    float h = 0.0f, sat = 0.0f, v = 0.0f;
-    c.getHSB(h, sat, v);
-    const juce::Colour darkInk(0xff15120c), lightInk(0xfff6f0dc);
-    constexpr float target = 4.8f;
+    const juce::Colour darkInk(0xff16120b), lightInk(0xfffff6df);
+    const auto pigment = c.withMultipliedSaturation(1.08f);
     TabPlastic p;
     if (lit)
     {
-        p.body = c;
-        p.top = juce::Colour::fromHSV(h, sat * 0.95f, juce::jmin(1.0f, v * 0.94f + 0.02f), 1.0f);
-        p.mid = juce::Colour::fromHSV(h, sat * 0.80f, juce::jmin(1.0f, v * 1.02f + 0.08f), 1.0f);
-        p.bottom = juce::Colour::fromHSV(h, sat * 0.58f, 1.0f, 1.0f).interpolatedWith(juce::Colour(0xfffff1c8), 0.22f);
-        p.lamp = juce::Colour::fromHSV(h, sat * 0.30f, 1.0f, 1.0f).interpolatedWith(juce::Colour(0xfffff4d0), 0.5f);
-        p.ink = contrastBetween(p.mid, darkInk) >= contrastBetween(p.mid, lightInk) ? darkInk : lightInk;
+        const juce::Colour filament(0xffffdc87);
+        p.ink = darkInk;
+        p.body = pigment.interpolatedWith(filament, 0.45f);
+        p.top = p.body.interpolatedWith(juce::Colour(0xffffedbf), 0.18f);
+        p.mid = p.top.interpolatedWith(juce::Colour(0xfffff7d1), 0.36f);
+        p.bottom = filament;
+        p.lamp = juce::Colour(0xfffff3bc);
         return p;
     }
-    // Unlit: a dim lens, not a painted keycap. The plastic is dimmed to about 55 percent of its lit
-    // brightness with a lot less saturation (crimson goes furthest so it never reads as active
-    // beside the white tabs), and takes the cream ink. Only the foot of the window warms toward the
-    // bulb, and never brighter than the ink can stand: the second legend line sits down there.
-    const bool red = (h > 0.90f || h < 0.04f) && sat > 0.35f;
-    const float sd = juce::jmin(1.0f, sat * (red ? 0.46f : 0.56f));
-    auto midAt = [&](float k) { return juce::Colour::fromHSV(h, sd, juce::jmin(1.0f, v * k), 1.0f); };
-    float k = 0.55f;
-    while (k > 0.26f && contrastBetween(midAt(k * 1.14f), lightInk) < target)
-        k -= 0.02f;
-    p.ink = lightInk;
-    p.mid = midAt(k);
-    p.body = midAt(k * 0.94f);
-    p.top = juce::Colour::fromHSV(h, sd, juce::jmin(1.0f, v * k * 0.68f), 1.0f);
-    p.bottom = juce::Colour::fromHSV(h, sd * 0.85f, juce::jmin(1.0f, v * k * 1.14f), 1.0f);
-    p.lamp = juce::Colour::fromHSV(h, sd * 0.55f, juce::jmin(1.0f, v * k * 1.45f + 0.05f), 1.0f);
+
+    // Pick the higher contrast ink for the actual moulding. Allow for
+    // light bouncing inside the lens and for the two lines of fine type.
+    p.mid = pigment.withMultipliedBrightness(0.81f);
+    const bool darkPrint = contrastBetween(p.mid, darkInk) >= contrastBetween(p.mid, lightInk);
+    p.ink = darkPrint ? darkInk : lightInk;
+    const auto adjust = darkPrint ? lightInk : darkInk;
+    for (int i = 0; i < 12 && contrastBetween(p.mid, p.ink) < 5.9f; ++i)
+        p.mid = p.mid.interpolatedWith(adjust, 0.045f);
+    p.body = p.mid.darker(0.14f);
+    p.top = p.mid.darker(darkPrint ? 0.04f : 0.14f);
+    p.bottom = p.mid.darker(darkPrint ? 0.10f : 0.08f);
+    p.lamp = p.mid.darker(1.35f);
     return p;
 }
 } // namespace
@@ -1947,7 +1979,7 @@ void drawTonePlate(juce::Graphics& g, juce::Rectangle<float> b, juce::Colour c, 
     const float rad = geo.radius;
     const bool on = lit || pressed;
     const auto pl = tabPlastic(c, on);
-    const auto glow = glowFor(c).interpolatedWith(juce::Colour(0xffffcf7a), 0.30f); // warm bleed
+    const auto glow = glowFor(c).interpolatedWith(juce::Colour(0xffffae36), 0.58f);
 
     // Lamp light bleeding onto the black bezel around the tab. Both layers reach exactly zero at
     // the component bounds, so there is no visible rectangle; the wider spill onto the panel is
@@ -1982,12 +2014,12 @@ void drawTonePlate(juce::Graphics& g, juce::Rectangle<float> b, juce::Colour c, 
         juce::Path right;
         right.addQuadrilateral(face.getRight(), face.getY() + 1.0f, face.getRight() + depth, face.getY() + depth,
                                face.getRight() + depth, face.getBottom() + depth, face.getRight(), face.getBottom());
-        g.setColour(side.darker(0.25f));
+        g.setGradientFill(art::vgrad(side.brighter(0.12f), side.darker(0.78f), right.getBounds()));
         g.fillPath(right);
         juce::Path front;
         front.addQuadrilateral(face.getX() + 1.0f, face.getBottom(), face.getRight(), face.getBottom(),
                                face.getRight() + depth, face.getBottom() + depth, face.getX() + depth, face.getBottom() + depth);
-        g.setColour(side);
+        g.setGradientFill(art::vgrad(side.brighter(0.17f), side.darker(0.58f), front.getBounds()));
         g.fillPath(front);
     }
 
@@ -2011,40 +2043,34 @@ void drawTonePlate(juce::Graphics& g, juce::Rectangle<float> b, juce::Colour c, 
         g.setGradientFill(body);
         g.fillRect(win);
         const juce::Point<float> bulb(win.getCentreX(), win.getBottom() + win.getHeight() * 0.04f);
-        if (! on)
-        {
-            // Unlit lens: the cold filament behind the diffuser still warms the plastic toward the
-            // slit at the bottom, so the lens reads as a lit-from-behind window and not a painted key.
-            g.setGradientFill(juce::ColourGradient(pl.lamp.withAlpha(0.36f), bulb.x, bulb.y - win.getHeight() * 0.04f,
-                                                   pl.lamp.withAlpha(0.0f), bulb.x + win.getWidth() * 0.80f, bulb.y, true));
-            g.fillRect(win);
-            // A darker lamp window: the unlit lens is a smoked pane with only the foot warmed.
-            g.setColour(blackInk(0.16f));
-            g.fillRect(win);
-        }
         if (on)
         {
-            // Backlight bloom: the bulb itself, then a wide soft wash up through the plastic.
-            g.setGradientFill(juce::ColourGradient(pl.lamp.withAlpha(0.95f), bulb.x, bulb.y,
-                                                   pl.lamp.withAlpha(0.0f), bulb.x + win.getWidth() * 0.75f, bulb.y, true));
+            // Keep the corners warm so the bright centre reads as a
+            // backlit diffuser even on a white PANEL or MEMORY switch.
+            g.setGradientFill(juce::ColourGradient(pl.lamp.withAlpha(0.80f), win.getCentreX(), win.getCentreY(),
+                                                   pl.lamp.withAlpha(0.0f), win.getX(), win.getY(), true));
             g.fillRect(win);
-            g.setGradientFill(juce::ColourGradient(pl.lamp.withAlpha(0.42f), bulb.x, bulb.y,
-                                                   pl.lamp.withAlpha(0.0f), bulb.x, bulb.y - win.getHeight() * 0.95f, false));
+            g.setGradientFill(juce::ColourGradient(juce::Colour(0xffff8f0b).withAlpha(0.86f), bulb.x, bulb.y,
+                                                   pl.lamp.withAlpha(0.0f), bulb.x, bulb.y - win.getHeight() * 0.34f, false));
             g.fillRect(win);
-            // Inner radial glow: the whole pane is lit from behind, hottest in the middle.
-            g.setGradientFill(juce::ColourGradient(pl.lamp.withAlpha(0.34f), win.getCentreX(), win.getCentreY() + win.getHeight() * 0.10f,
-                                                   pl.lamp.withAlpha(0.0f), win.getX() - win.getWidth() * 0.15f, win.getY() - win.getHeight() * 0.10f, true));
+        }
+        else
+        {
+            auto dome = art::hgrad(whiteInk(0.20f), blackInk(0.28f), win);
+            dome.addColour(0.11, whiteInk(0.02f));
+            dome.addColour(0.83, blackInk(0.0f));
+            g.setGradientFill(dome);
             g.fillRect(win);
         }
         // Shadowed upper-left inner wall of the bezel.
-        g.setGradientFill(juce::ColourGradient(blackInk(on ? 0.20f : 0.45f), win.getX(), win.getY(),
+        g.setGradientFill(juce::ColourGradient(blackInk(on ? 0.14f : 0.31f), win.getX(), win.getY(),
                                                juce::Colours::transparentBlack, win.getX(), win.getY() + 3.0f, false));
         g.fillRect(win);
         g.setGradientFill(juce::ColourGradient(blackInk(on ? 0.12f : 0.30f), win.getX(), win.getY(),
                                                juce::Colours::transparentBlack, win.getX() + 2.2f, win.getY(), false));
         g.fillRect(win);
         // Gloss from the upper left.
-        g.setGradientFill(juce::ColourGradient(whiteInk(on ? 0.12f : 0.09f), win.getX(), win.getY(),
+        g.setGradientFill(juce::ColourGradient(whiteInk(on ? 0.16f : 0.065f), win.getX(), win.getY(),
                                                whiteInk(0.0f), win.getRight(), win.getY() + win.getHeight() * 0.55f, false));
         g.fillRect(win);
         if (pressed && ! lit)
@@ -2057,7 +2083,7 @@ void drawTonePlate(juce::Graphics& g, juce::Rectangle<float> b, juce::Colour c, 
             g.setColour(whiteInk(0.08f));
             g.fillRect(win);
         }
-        // Lamp bar: the small LED at the foot of the window.
+        // A narrow aperture exposes the bulb at the foot of the diffuser.
         const bool compactTab = b.getWidth() < 30.0f;
         const float barH = compactTab ? 1.3f : juce::jlimit(1.8f, 2.8f, win.getHeight() * 0.075f);
         const juce::Rectangle<float> bar(win.getCentreX() - win.getWidth() * (compactTab ? 0.30f : 0.22f),
@@ -2065,17 +2091,18 @@ void drawTonePlate(juce::Graphics& g, juce::Rectangle<float> b, juce::Colour c, 
                                          win.getWidth() * (compactTab ? 0.60f : 0.44f), barH);
         if (on)
         {
-            drawLampGlow(g, bar.getCentre(), win.getWidth() * 0.62f, juce::Colour(0xffffefb0), 0.85f);
-            g.setColour(juce::Colour(0xfffffbe6));
+            drawLampGlow(g, bar.getCentre(), win.getWidth() * 0.53f, juce::Colour(0xffffb327), 0.78f);
+            g.setColour(juce::Colour(0xffe4750d));
+            g.fillRoundedRectangle(bar.expanded(0.7f), barH * 0.65f);
+            g.setColour(juce::Colour(0xfffffee3));
         }
         else
-            g.setColour(pl.lamp.withAlpha(0.80f)); // dim lamp dash: the filament is warm but not lit
-        g.fillRoundedRectangle(bar, barH * 0.5f);
-        if (! on)
         {
-            g.setColour(blackInk(0.40f));
-            g.drawRoundedRectangle(bar.expanded(0.4f), barH * 0.5f, 0.6f);
+            g.setColour(whiteInk(0.32f));
+            g.fillRoundedRectangle(bar.translated(0.0f, 0.75f), barH * 0.5f);
+            g.setColour(pl.lamp);
         }
+        g.fillRoundedRectangle(bar, barH * 0.5f);
     }
     g.setColour(blackInk(0.40f));
     g.drawRoundedRectangle(win, wr, 0.8f);
@@ -2116,13 +2143,13 @@ void paintFaderTrack(juce::Graphics& g, int W, int H, const FaderGeom& f, float 
 {
     const float cx = (float) W * 0.5f;
     const float yA = f.r - f.ey * 0.5f, yB = (float) H - f.r - f.ey * 0.5f;
-    const float th = juce::jmax(0.8f, 0.9f * f.s);
+    const float th = juce::jmax(0.9f, f.s);
     // Engraved cream tick marks either side of the slot.
     for (int i = 0; i <= 10; ++i)
     {
         const float yy = yA + (yB - yA) * (float) i / 10.0f;
         const bool major = i % 5 == 0;
-        const float a = major ? 0.88f : 0.50f;
+        const float a = major ? 0.98f : 0.64f;
         for (int side = -1; side <= 1; side += 2)
         {
             if (side < 0 && clearLeftEnds && (i == 0 || i == 10))
@@ -2130,7 +2157,7 @@ void paintFaderTrack(juce::Graphics& g, int W, int H, const FaderGeom& f, float 
             if (side > 0 && numerals && major)
                 continue; // the numerals are printed per paint, so a cap never half-covers one
             const float x0 = cx + (float) side * 6.2f * f.s;
-            const float x1 = cx + (float) side * (major ? 13.0f : 9.8f) * f.s;
+            const float x1 = cx + (float) side * (major ? 13.2f : 10.3f) * f.s;
             g.setColour(blackInk(0.60f * a));
             g.drawLine(x0, yy + 1.0f, x1, yy + 1.0f, th);
             g.setColour(juce::Colour(0xffdcd3b4).withAlpha(a));
@@ -2185,7 +2212,7 @@ void drawTabLegend(juce::Graphics& g, juce::Rectangle<float> bounds, bool lit, b
     // The ink stays inside the plastic: a glyph never reaches the tab edge. 10.5 px is the floor and the
     // squeeze never goes past 0.70. A word that still does not fit loses its last letters.
     const float room = geo.face.getWidth() - (compact ? 1.4f : 2.0f);
-    const float fontPx = juce::jlimit(kLegendFloorPx, 11.5f, bounds.getWidth() * 0.29f);
+    const float fontPx = juce::jlimit(kLegendFloorPx, 12.5f, bounds.getWidth() * 0.305f);
     constexpr float toneMinScale = 0.70f;
 
     juce::StringArray lines = toneLegend(title);
@@ -2198,14 +2225,13 @@ void drawTabLegend(juce::Graphics& g, juce::Rectangle<float> bounds, bool lit, b
         f.setExtraKerningFactor(0.01f);
         return f;
     };
-    const bool numberOnly = false;
     const int count = juce::jmax(1, lines.size());
     const float pitch = juce::jlimit(fontPx * 0.9f, fontPx * 1.22f, area.getHeight() / (float) count);
     const float blockTop = area.getCentreY() - pitch * (float) count * 0.5f;
     for (int i = 0; i < lines.size(); ++i)
     {
-        auto font = fontFor(numberOnly ? fontPx * 1.3f : fontPx);
         auto text = lines[i];
+        auto font = fontFor(fontPx);
         if (! known)
             text = fitLegendText(font, text, room, 0.85f, kLegendFloorPx);
         bool fitted = true;
@@ -2336,7 +2362,7 @@ void LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int width, i
         // than shown half covered; it returns as soon as the cap moves on.
         const float yA = f.r - f.ey * 0.5f, yB = (float) fullH - f.r - f.ey * 0.5f;
         const float cx = (float) fullW * 0.5f;
-        const float fh = 7.8f * f.s;
+        const float fh = 8.8f * f.s;
         const auto font = displayFont(fh, juce::Font::bold);
         const float capCentre = sliderPos - f.ey * 0.5f;
         const float capTop = capCentre - f.faceH * 0.5f - 1.6f * f.s;
@@ -2437,7 +2463,7 @@ void LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, i
         {
             const float a = rotaryStartAngle + (float) n / 10.0f * (rotaryEndAngle - rotaryStartAngle);
             const float rr = radius + 2.4f;
-            const float dot = n % 5 == 0 ? 1.0f : 0.72f;
+            const float dot = n % 5 == 0 ? 1.24f : 0.84f;
             const float px = cx + std::sin(a) * rr, py = cy - std::cos(a) * rr;
             g.setColour(blackInk(0.6f));
             g.fillEllipse(px - dot + 0.5f, py - dot + 0.9f, dot * 2.0f, dot * 2.0f);
@@ -3343,7 +3369,7 @@ void ParamKnob::setCapFader(juce::Colour capColour, bool horizontal)
 
 namespace
 {
-// The smallest legible type, in screen pixels, at every editor size: names 9.5, readouts 9.
+// Minimum type sizes are in screen pixels, including on a compact editor.
 constexpr float kNameFloor = kLegendFloorPx;
 constexpr float kValueFloor = 10.0f;
 float legendFloor(const juce::Component&) { return kNameFloor; }
@@ -3433,17 +3459,17 @@ void ParamKnob::paint(juce::Graphics& g)
         // not fit is replaced by its printed abbreviation (FUNCTION -> FUNC) instead of being crushed.
         // A 3 px gap is kept between neighbouring legends so the dark halo never joins them.
         const float nameW = (float) getWidth() - 4.0f;
-        auto nameFont = displayFont(juce::jmax(floorPx, minCaption, 9.5f * scale), juce::Font::bold);
+        auto nameFont = displayFont(juce::jmax(floorPx, minCaption, 12.4f * scale), juce::Font::bold);
         nameFont.setExtraKerningFactor(0.02f);
         const auto nameText = fitLegendText(nameFont, painted, nameW, 0.85f, floorPx);
         bool fitted = true;
         nameFont = fitFontToWidth(nameFont, nameText, nameW, 0.85f, floorPx, fitted);
         drawEngravedText(g, nameText, { ((float) getWidth() - nameW) * 0.5f, 0.0f, nameW, nameBox }, nameFont,
-                         juce::Justification::centred, juce::Colour(0xffe6dcbc));
+                         juce::Justification::centred, juce::Colour(0xfff8edcf));
         // Neighbouring readouts keep at least 4 px between them: the text is shortened (units compacted,
         // then dropped) before it is ever squeezed past 85 percent.
         const float valueW = (float) getWidth() - 4.5f;
-        auto valueFont = displayFont(juce::jmax(kValueFloor, minCaption, 9.0f * scale), juce::Font::bold);
+        auto valueFont = displayFont(juce::jmax(kValueFloor, minCaption, 11.2f * scale), juce::Font::bold);
         const auto valueText = formatParamValueFit(parameterIndex, (float) slider.getValue(), valueFont, valueW, 0.85f, kValueFloor);
         valueFont = fitFontToWidth(valueFont, valueText, valueW, 0.85f, kValueFloor, fitted);
         const juce::Rectangle<float> valueArea(1.0f, (float) getHeight() - valueBox, (float) getWidth() - 2.0f, valueBox);
@@ -3451,8 +3477,8 @@ void ParamKnob::paint(juce::Graphics& g)
         if (active)
             drawValuePill(g, valueText, valueArea.reduced(0.0f, 1.0f), valueFont.getHeight());
         else
-            // At rest the readout is a printed figure (about 4.5:1 on the panel); the lit pill is for hover and drag.
-            drawEngravedText(g, valueText, valueArea, valueFont, juce::Justification::centred, juce::Colour(0xffc4ba96));
+            // Use warm printed figures at rest, leaving the lit pill for hover and drag.
+            drawEngravedText(g, valueText, valueArea, valueFont, juce::Justification::centred, juce::Colour(0xffdeca99));
         return;
     }
 
@@ -3464,15 +3490,15 @@ void ParamKnob::paint(juce::Graphics& g)
         float nameBox = 0.0f, valueBox = 0.0f;
         hardwareFaderBands(scale, minCaption, nameBox, valueBox);
         const float nameW = (float) getWidth() - 4.0f;
-        auto nameFont = displayFont(juce::jmax(kNameFloor, minCaption, 9.5f * scale), juce::Font::bold);
+        auto nameFont = displayFont(juce::jmax(kNameFloor, minCaption, 12.4f * scale), juce::Font::bold);
         nameFont.setExtraKerningFactor(0.02f);
         const auto nameText = fitLegendText(nameFont, painted, nameW, 0.85f, kNameFloor);
         bool fitted = true;
         nameFont = fitFontToWidth(nameFont, nameText, nameW, 0.85f, kNameFloor, fitted);
         drawEngravedText(g, nameText, { ((float) getWidth() - nameW) * 0.5f, 0.0f, nameW, nameBox }, nameFont,
-                         juce::Justification::centred, juce::Colour(0xffe6dcbc));
+                         juce::Justification::centred, juce::Colour(0xfff8edcf));
         const float valueW = (float) getWidth() - 4.5f;
-        auto valueFont = displayFont(juce::jmax(kValueFloor, minCaption, 9.0f * scale), juce::Font::bold);
+        auto valueFont = displayFont(juce::jmax(kValueFloor, minCaption, 11.2f * scale), juce::Font::bold);
         const auto valueText = formatParamValueFit(parameterIndex, (float) slider.getValue(), valueFont, valueW, 0.85f, kValueFloor);
         valueFont = fitFontToWidth(valueFont, valueText, valueW, 0.85f, kValueFloor, fitted);
         const juce::Rectangle<float> valueArea(1.0f, (float) getHeight() - valueBox, (float) getWidth() - 2.0f, valueBox);
@@ -3480,7 +3506,7 @@ void ParamKnob::paint(juce::Graphics& g)
         if (active)
             drawValuePill(g, valueText, valueArea.reduced(0.0f, 1.0f), valueFont.getHeight());
         else
-            drawEngravedText(g, valueText, valueArea, valueFont, juce::Justification::centred, juce::Colour(0xffc4ba96));
+            drawEngravedText(g, valueText, valueArea, valueFont, juce::Justification::centred, juce::Colour(0xffdeca99));
         return;
     }
 
@@ -3514,7 +3540,7 @@ void ParamKnob::paint(juce::Graphics& g)
         const auto fitText = formatParamValueFit(parameterIndex, (float) slider.getValue(), font, readoutArea.getWidth(), 0.85f, kValueFloor);
         bool fitted = true;
         font = fitFontToWidth(font, fitText, readoutArea.getWidth(), 0.85f, kValueFloor, fitted);
-        drawEngravedText(g, fitText, readoutArea, font, juce::Justification::centred, juce::Colour(0xffc4ba96));
+        drawEngravedText(g, fitText, readoutArea, font, juce::Justification::centred, juce::Colour(0xffdeca99));
     }
     else
     {
@@ -4362,7 +4388,7 @@ void LedButton::paintRocker(juce::Graphics& g, bool hovered, bool down, float ps
     bool fitted = true;
     font = fitFontToWidth(font, legend, room, 0.85f, kLegendFloorPx, fitted);
     g.setFont(font);
-    g.setColour(litLens ? juce::Colour(0xff1d1507) : juce::Colour(0xffe2d8b8).withAlpha(0.84f));
+    g.setColour(litLens ? juce::Colour(0xff1d1507) : juce::Colour(0xfff2e7c8).withAlpha(0.96f));
     g.drawText(legend, area.toNearestInt(), juce::Justification::centred, false);
 }
 
@@ -4379,7 +4405,7 @@ void LedButton::paintButton(juce::Graphics& g, bool hovered, bool down)
             drawRocker(g, r, on || down, hovered);
             const auto upper = r.withHeight(r.getHeight() * 0.5f);
             // The glyph sits in the lower part of the upper half, clear of the larger lamp above it.
-            const float cx = upper.getCentreX(), cy = upper.getY() + upper.getHeight() * 0.70f;
+            const float cx = upper.getCentreX(), cy = upper.getY() + upper.getHeight() * 0.68f;
             const float u = juce::jlimit(2.5f, 5.0f, r.getWidth() * 0.16f);
             juce::Path glyph;
             if (getButtonText() == "SAW")
@@ -4399,15 +4425,15 @@ void LedButton::paintButton(juce::Graphics& g, bool hovered, bool down)
             // bar and the lamp change with the switch.
             // The half tipped toward the light has the brighter ink: the glyph when on, the word when off.
             const bool lit = on || down;
-            g.setColour(lit ? juce::Colour(0xfff6e9b8) : juce::Colour(0xff9d967c));
+            g.setColour(lit ? juce::Colour(0xfff6e9b8) : juce::Colour(0xffc9c2ae));
             g.strokePath(glyph, juce::PathStrokeType(lit ? 1.7f : 1.4f));
-            auto font = displayFont(juce::jlimit(kLegendFloorPx, 11.0f, r.getWidth() * 0.26f), juce::Font::bold);
+            auto font = displayFont(juce::jlimit(kLegendFloorPx, 12.0f, r.getWidth() * 0.34f), juce::Font::bold);
             const float labelW = r.getWidth() - 2.0f;
             const auto label = fitLegendText(font, getButtonText(), labelW, 0.85f, kLegendFloorPx);
             bool fitted = true;
             font = fitFontToWidth(font, label, labelW, 0.85f, kLegendFloorPx, fitted);
             drawEngravedText(g, label, r.withTrimmedTop(r.getHeight() * 0.54f).withTrimmedBottom(1.5f), font,
-                             juce::Justification::centred, lit ? juce::Colour(0xffb0a88a) : juce::Colour(0xffeee5c4));
+                             juce::Justification::centred, lit ? juce::Colour(0xffd2c5a2) : juce::Colour(0xffeee5c4));
             return;
         }
         paintRocker(g, hovered, down, ps, true);

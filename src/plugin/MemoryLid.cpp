@@ -41,15 +41,15 @@ void LidReadout::paint(juce::Graphics& g)
     art::recessTray(g, w.reduced(1.0f), 4.0f, juce::Colour(0xff0e0d0b), juce::Colour(0xff050504), 7.0f, 0.9f);
     g.setGradientFill(art::vgrad(art::white(0.06f), juce::Colours::transparentWhite, w.withHeight(22.0f)));
     g.fillRoundedRectangle(w.reduced(2.0f).withHeight(21.0f), 3.0f);
-    auto font = spacedFont(14.5f, 0.06f);
+    auto font = spacedFont(17.5f, 0.06f);
     font = ui::fitFontToWidth(font, mainLine, textW, 0.8f, art::kLegendFloorPx / sx);
     g.setFont(font);
     g.setColour(juce::Colour(0xffffc060));
     g.drawText(mainLine, juce::Rectangle<float>(14.0f, 3.0f, textW, 22.0f), juce::Justification::centredLeft, false);
-    auto hint = spacedFont(11.0f, 0.04f);
+    auto hint = spacedFont(13.5f, 0.04f);
     hint = ui::fitFontToWidth(hint, hintLine, textW, 0.8f, art::kLegendFloorPx / sx);
     g.setFont(hint);
-    g.setColour(juce::Colour(0xffb6aa86));
+    g.setColour(juce::Colour(0xffd6c59e));
     g.drawText(hintLine, juce::Rectangle<float>(14.0f, 26.0f, textW, 15.0f), juce::Justification::centredLeft, false);
 }
 
@@ -326,7 +326,7 @@ void MemoryLid::paintArt(juce::Graphics& g)
     g.setGradientFill(art::vgrad(art::black(0.32f), juce::Colours::transparentBlack, { 0.0f, lid.getBottom(), kW, kH - lid.getBottom() }));
     g.fillRect(8.0f, lid.getBottom(), kW - 16.0f, kH - lid.getBottom());
 
-    // Hinge: a brushed barrel strip along the back edge with three knuckles.
+    // Brushed hinge barrel with four knuckles.
     {
         const juce::Rectangle<float> strip(48.0f, 0.0f, kW - 96.0f, geo::lidTop + 6.0f);
         art::brushedMetal(g, strip, 2.0f, 0.0f, 41);
@@ -386,10 +386,10 @@ void MemoryLid::paintArt(juce::Graphics& g)
 
     // Everything below is laid out in the programmer's own 1472 x 554 frame.
     g.addTransform(juce::AffineTransform::translation(kOffsetX, geo::lidTop));
-    art::legend(g, "MEMORY PROGRAMMER", { 34, 14, 520, 26 }, spacedFont(19.0f, 0.16f),
+    art::legend(g, "MEMORY PROGRAMMER", { 34, 14, 520, 26 }, spacedFont(24.0f, 0.14f, 1.08f),
                 juce::Justification::centredLeft, juce::Colour(0xffe9d695));
     art::legend(g, "FOUR INDEPENDENT MINIATURE PANELS", { 35, 41, 520, 14 },
-                spacedFont(10.5f, 0.12f), juce::Justification::centredLeft, juce::Colour(0xffcfc4a2));
+                spacedFont(13.0f, 0.11f), juce::Justification::centredLeft, juce::Colour(0xffcfc4a2));
 
     // One header strip for all four memories: group brackets and a caption over every column, so each
     // row carries only its sliders. The columns line up exactly with the rows below.
@@ -400,10 +400,10 @@ void MemoryLid::paintArt(juce::Graphics& g)
         for (const auto& group : groups)
         {
             const float x0 = colX(group.first) + 1.0f, x1 = colX(group.last) + 47.0f;
-            art::bracket(g, group.title, x0, 75.0f, x1 - x0, 4.0f, 11.0f);
+            art::bracket(g, group.title, x0, 75.0f, x1 - x0, 4.0f, 15.0f);
         }
         for (int col = 0; col < 26; ++col)
-            art::legend(g, labels[(size_t) col], { colX(col), 82.0f, 48.0f, 27.0f }, displayFont(11.5f, juce::Font::bold),
+            art::legend(g, labels[(size_t) col], { colX(col), 82.0f, 48.0f, 27.0f }, displayFont(14.0f, juce::Font::bold),
                         juce::Justification::centred, juce::Colour(0xffeee4c4), 0.7f);
     }
     for (int bank = 0; bank < 4; ++bank)
@@ -411,6 +411,13 @@ void MemoryLid::paintArt(juce::Graphics& g)
         const float y = rowY(bank);
         const bool active = rowActive[(size_t) bank];
         const juce::Rectangle<float> row(24.0f, y, 1424.0f, 98.0f);
+        g.setGradientFill(art::vgrad(art::white(0.05f), art::black(0.26f), row));
+        g.fillRoundedRectangle(row, 4.0f);
+        for (int first : { 0, 6, 15, 22, 24 })
+        {
+            const float x = colX(first) - 1.0f;
+            art::etchLine(g, x, y + 6.0f, x, row.getBottom() - 6.0f, 0.26f);
+        }
         if (active)
         {
             // The heard row: a lit ring, a soft glow and a mark at its left end.
@@ -425,9 +432,9 @@ void MemoryLid::paintArt(juce::Graphics& g)
         else
             art::etchRect(g, row, 4.0f, 0.34f);
         art::legend(g, bank % 2 == 0 ? "CHANNEL I" : "CHANNEL II", { 33.0f, y + 10.0f, 100.0f, 16.0f },
-                    spacedFont(11.0f, 0.12f), juce::Justification::centred, juce::Colour(active ? 0xfffff0cc : 0xffb8ae8e));
+                    spacedFont(14.5f, 0.10f), juce::Justification::centred, juce::Colour(active ? 0xfffff0cc : 0xffb8ae8e));
         art::legend(g, active ? "HEARD" : "NOT ACTIVE", { 33.0f, y + 72.0f, 100.0f, 14.0f },
-                    spacedFont(10.0f, 0.10f), juce::Justification::centred, juce::Colour(active ? 0xffffc060 : 0xffb3aa8a), 0.6f);   // NOT ACTIVE: 5.4:1
+                    spacedFont(13.0f, 0.08f), juce::Justification::centred, juce::Colour(active ? 0xffffc060 : 0xffb3aa8a), 0.6f);   // NOT ACTIVE: 5.4:1
     }
     g.restoreState();
 }

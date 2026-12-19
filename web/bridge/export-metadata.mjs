@@ -42,6 +42,11 @@ for (const [index, preset] of metadata.presets.entries()) {
       || typeof preset.category !== 'string') {
     throw new Error(`Invalid preset metadata at index ${index}`);
   }
+  // Only the static page needs these values. Do not parse a second copy in
+  // the audio worklet or construct any engines to draw the unpowered panel.
+  const base = module._cs80_web_factory_values(index) >>> 2;
+  if (!base) throw new Error('Missing factory card');
+  preset.panel = metadata.params.map(({ index: i }) => Number(module.HEAPF32[base + i].toPrecision(6)));
 }
 if (!Number.isInteger(metadata.defaultPreset) || !metadata.presets[metadata.defaultPreset]) {
   throw new Error('The default preset is missing from the compiled catalog');

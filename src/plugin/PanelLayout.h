@@ -57,7 +57,7 @@ const float faceBottom = 636.0f, deckBottom = 748.0f;           // the deck ends
 
 // Upper left: the closed memory lid, printed with the voice block diagram (owner index 46).
 const Rf lidFace      { 52, 74, 288, 378 };
-const Rf lidDiagram   { 64, 100, 264, 260 };                      // the printed block diagram on the lid
+const Rf lidDiagram   { 64, 121, 264, 273 };                      // the printed block diagram on the lid
 const Rf lidOptions   { 60, 152, 272, 238 };                     // software voice settings, shown over the diagram
 const Rf memoryLidKey { 62, 412, 130, 26 };
 const Rf voiceKey     { 200, 412, 130, 26 };
