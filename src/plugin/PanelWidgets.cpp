@@ -34,7 +34,7 @@ void PanelSection::applyCaptions(bool small)
 void PanelSection::paintArt(juce::Graphics& g) const
 {
     for (const auto& b : brackets)
-        art::bracket(g, b.title, b.x, b.ruleY, b.w, b.tick, 9.5f, b.shortTitle);
+        art::bracket(g, b.title, b.x, b.ruleY, b.w, b.tick, b.w > 200.0f ? 15.0f : 13.0f, b.shortTitle);
 }
 
 void PanelSection::addBracket(const juce::String& title, float x, float ruleY, float w, float tick,

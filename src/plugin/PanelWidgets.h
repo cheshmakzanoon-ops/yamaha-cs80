@@ -112,7 +112,7 @@ public:
         }
         else
         {
-            const float size = juce::jlimit(art::kLegendFloorPx, 15.0f, r.getHeight() * (style == Style::plate ? 0.40f : style == Style::quiet ? 0.44f : 0.37f));
+            const float size = juce::jlimit(art::kLegendFloorPx, 17.0f, r.getHeight() * (style == Style::plate ? 0.44f : 0.53f));
             auto font = displayFont(size, juce::Font::bold);
             font.setExtraKerningFactor(0.09f);
             auto area = r.reduced(4.0f, 1.0f).translated(0.0f, down ? 0.0f : -0.5f);
@@ -183,7 +183,7 @@ private:
         }
         g.setColour(art::black(0.55f));
         g.drawRoundedRectangle(lens, rad - 2.0f, 1.0f);
-        auto font = displayFont(juce::jlimit(art::kLegendFloorPx, 15.0f, lens.getHeight() * 0.42f), juce::Font::bold);
+        auto font = displayFont(juce::jlimit(art::kLegendFloorPx, 17.0f, lens.getHeight() * 0.55f), juce::Font::bold);
         font.setExtraKerningFactor(0.10f);
         font = ui::fitFontToWidth(font, getButtonText(), lens.getWidth() - 8.0f, 0.85f, art::kLegendFloorPx);
         g.setFont(font);
@@ -203,7 +203,7 @@ private:
         const auto face = bounds.reduced(1.8f, 1.2f).withTrimmedBottom(1.8f);
         const float lr = juce::jlimit(1.8f, 3.4f, face.getHeight() * 0.15f);
         auto textArea = face.withTrimmedLeft(7.0f + lr * 2.6f + 4.0f).withTrimmedRight(3.0f).translated(0.0f, down ? 1.0f : 0.0f);
-        auto font = displayFont(juce::jlimit(art::kLegendFloorPx, 12.0f, face.getHeight() * 0.46f), juce::Font::bold);
+        auto font = displayFont(juce::jlimit(art::kLegendFloorPx, 16.0f, face.getHeight() * 0.61f), juce::Font::bold);
         font.setExtraKerningFactor(0.03f);
         font = ui::fitFontToWidth(font, getButtonText(), textArea.getWidth(), 0.85f, art::kLegendFloorPx);
         ui::drawEngravedText(g, getButtonText(), textArea, font, juce::Justification::centredLeft,

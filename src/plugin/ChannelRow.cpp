@@ -89,14 +89,19 @@ juce::Rectangle<float> ChannelRow::designArea() const
     return geo::rowFrame(channel).expanded(2.0f);
 }
 
-// Each channel is outlined in etched gold, not boxed in a bevelled tray.
+// The top of each rank catches the light and the printed values sit in shadow.
 void ChannelRow::paintArt(juce::Graphics& g) const
 {
     const float y0 = geo::rowY0[(size_t) channel];
-    art::etchRect(g, geo::rowFrame(channel), 4.0f, 0.62f);
+    const auto frame = geo::rowFrame(channel);
+    auto reflection = art::vgrad(art::white(0.064f), art::black(0.30f), frame);
+    reflection.addColour(0.25, art::white(0.008f));
+    reflection.addColour(0.84, art::black(0.075f));
+    g.setGradientFill(reflection);
+    g.fillRoundedRectangle(frame, 4.0f);
+    art::etchRect(g, frame, 4.0f, 0.51f);
     PanelSection::paintArt(g);
-    // faint column separators between functional groups
     for (float x : separators)
-        art::etchLine(g, x, y0 + 22.0f, x, y0 + 170.0f, 0.22f);
+        art::etchLine(g, x, y0 + 22.0f, x, y0 + 170.0f, 0.34f);
 }
 } // namespace cs80::panel

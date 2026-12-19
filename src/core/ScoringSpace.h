@@ -1,0 +1,51 @@
+#pragma once
+
+#include "FactoryPresets.h"
+#include "CinematicFxModels.h"
+
+#include <algorithm>
+#include <string_view>
+
+namespace cs80::concert
+{
+// Retain the effect chain (including its ordering, drive, tempo and routing).
+// Work on room returns independently from the VCA and instrument damping.
+// For the hall, A maps to 0.45 * 31^A seconds and D to 1 + 79*D ms.
+inline void space(FactoryPreset& preset)
+{
+    using fx::ExtModel;
+    struct Slot { int model, mix, a, b, c, d; };
+    constexpr Slot slots[] = {
+        { P_fx1ExtModel, P_fx1Mix, P_fx1ParamA, P_fx1ParamB, P_fx1ParamC, P_fx1ParamD },
+        { P_fx2ExtModel, P_fx2Mix, P_fx2ParamA, P_fx2ParamB, P_fx2ParamC, P_fx2ParamD },
+        { P_fx3ExtModel, P_fx3Mix, P_fx3ParamA, P_fx3ParamB, P_fx3ParamC, P_fx3ParamD },
+        { P_fx4ExtModel, P_fx4Mix, P_fx4ParamA, P_fx4ParamB, P_fx4ParamC, P_fx4ParamD }
+    };
+    const auto role = [&](std::string_view tag) {
+        return std::find(preset.tags.begin(), preset.tags.end(), tag) != preset.tags.end();
+    };
+    const auto has = [&](std::string_view word) { return preset.name.find(word) != preset.name.npos; };
+    auto& p = preset.values;
+    for (auto slot : slots)
+    {
+        const auto model = static_cast<ExtModel>(int(p[slot.model]));
+        float& mix = p[slot.mix];
+        float& a = p[slot.a];
+        float& b = p[slot.b];
+        float& c = p[slot.c];
+        float& d = p[slot.d];
+        if (mix <= 0) continue;
+
+        if (role("brass-braams") && model == ExtModel::hall)
+        {
+            const bool far = has("Ghost Ship") || has("Distant") || has("Echo");
+            const bool call = has("Fanfare") || has("Foghorn") || has("Trumpet");
+            const bool sub = p[P_voiceMode] >= 2;
+            mix *= far ? 1.08f : call ? 0.66f : sub ? 0.70f : 0.86f;
+            a = std::min(0.91f, a * (far ? 1.08f : sub ? 0.78f : 0.92f));
+            c *= far ? 0.68f : 0.94f;
+            d = far ? 0.08f : call ? 0.39f : 0.32f;
+        }
+    }
+}
+} // namespace cs80::concert
