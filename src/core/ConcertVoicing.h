@@ -1,0 +1,64 @@
+#pragma once
+
+#include "FactoryPresets.h"
+#include "InstrumentBody.h"
+
+#include <algorithm>
+#include <string_view>
+
+// Final articulation of the factory cards. Only called while building the
+// immutable banks. No metadata, analysis or extra DSP in the render loop.
+namespace cs80::concert
+{
+struct Rank
+{
+    ParamValues& p;
+    int ch;
+
+    float& operator[](int key) const { return p[chParam(ch, key)]; }
+    void set(int key, float value) const
+    {
+        const auto& d = paramDef(key);
+        p[key] = std::clamp(value, d.min, d.max);
+    }
+    void scale(int key, float factor) const { set(chParam(ch, key), (*this)[key] * factor); }
+    int model() const { return p[bodyParam(ch, 1)] > 0 ? int(p[bodyParam(ch, 0)]) : body::off; }
+
+    // The modal body is mixed independently of the filtered oscillators.
+    // Follow both signal paths, leaving a pure bypass sine alone.
+    void colour(float brightness, float cutoff) const
+    {
+        const int tone = bodyParam(ch, 2);
+        if (model()) set(tone, p[tone] + brightness);
+        if ((*this)[CP_lpfOn] && ((*this)[CP_saw] || (*this)[CP_pulse] || (*this)[CP_noise]))
+            scale(CP_lpfCutoff, cutoff);
+    }
+    void loss(float factor) const
+    {
+        const int decay = bodyParam(ch, 3);
+        if (model()) set(decay, p[decay] * factor);
+    }
+};
+
+inline void voice(FactoryPreset& preset)
+{
+    auto& p = preset.values;
+    const std::string_view family = preset.category, name = preset.name;
+    if (family == "Init") return;
+    const auto has = [name](std::string_view word) { return name.find(word) != name.npos; };
+    const Rank low { p, 0 }, high { p, 1 };
+
+    // Let the second card reach its filter crest after the fundamental has
+    // spoken. Keep stabs percussive and don't soften the bite of sforzandi.
+    if (family == "Brass" && !low.model() && !high.model())
+    {
+        const bool stab = has("Stab") || has("Bite");
+        low.scale(CP_fA, stab ? 0.72f : 0.84f);
+        high.scale(CP_fA, stab ? 0.88f : 1.28f);
+        high.scale(CP_fD, stab ? 0.78f : 1.12f);
+        high.scale(CP_afterBrill, 1.14f);
+        low.colour(0, 0.92f);
+        high.colour(0, has("Noir") ? 0.90f : 1.09f);
+    }
+}
+} // namespace cs80::concert

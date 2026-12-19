@@ -1,4 +1,5 @@
 #include "FactoryPresets.h"
+#include "ConcertVoicing.h"
 #include "CinematicFxModels.h"
 #include "InstrumentBody.h"
 #include "InstrumentBodyVariants.h"
@@ -239,6 +240,7 @@ const std::vector<FactoryPreset>& factoryPresets()
                 if (level.name != nullptr && program.name == level.name)
                     program.values[P_volume] = level.volume;
             realism_enhancer::enhanceMusicalPreset(program);
+            concert::voice(program);
         }
         return programs;
     }();
@@ -276,6 +278,7 @@ const std::vector<FactoryPreset>& curatedLibrary()
                     preset.values[P_volume] = level.volume;
             if (i >= handStagedFlags.size() || !handStagedFlags[i])
                 realism_enhancer::enhanceMusicalPreset(preset);
+            concert::voice(preset);
         }
         return l;
     }();
@@ -296,6 +299,7 @@ const std::vector<FactoryPreset>& filmScoringLibrary()
             for (const auto& level : kFilmScoringLevels)
                 if (level.name != nullptr && preset.name == level.name)
                     preset.values[P_volume] = level.volume;
+        for (auto& preset : l) concert::voice(preset);
         return l;
     }();
     return library;

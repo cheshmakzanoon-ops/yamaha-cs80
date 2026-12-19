@@ -10,24 +10,12 @@
 </head>
 <body>
   <a class="skip-link" href="#instrument">Skip to instrument</a>
-  <header class="page-header">
-    <a class="wordmark" href="./" aria-label="CS-80 Reference home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>CS-80 <strong>REFERENCE</strong></span></a>
-    <nav aria-label="Project links">
-      <a href="https://github.com/cheshmakzanoon-ops/yamaha-cs80/releases/latest" target="_blank" rel="noopener noreferrer">Desktop version <span class="sr-only">(opens a new tab)</span></a>
-      <a id="source-link" href="https://github.com/cheshmakzanoon-ops/yamaha-cs80" target="_blank" rel="noopener noreferrer">Source <span class="sr-only">(opens a new tab)</span></a>
-    </nav>
-  </header>
-
   <main id="instrument" class="workspace" tabindex="-1">
-    <div class="workspace-heading">
-      <div><p class="eyebrow">A circuit instrument, now in your browser</p><h1>A little analog. <span>A lot of possibility.</span></h1></div>
-      <div class="engine-label"><span class="engine-glyph" aria-hidden="true">≋</span><span>Original C++ engine<small>WebAssembly edition</small></span></div>
-    </div>
-
+    <h1 class="sr-only">CS-80 Reference polyphonic synthesizer</h1>
     <section class="instrument" aria-label="CS-80 synthesizer">
       <div class="instrument-body">
         <div class="top-bar">
-          <div class="instrument-identity"><span class="model-name">CS-80</span><span class="model-subtitle">REFERENCE EDITION</span></div>
+          <div class="instrument-identity"><span class="model-name">CS-80</span><span class="model-subtitle">POLYPHONIC SYNTHESIZER</span></div>
           <div class="transport">
             <button id="start-audio" class="button primary start-button" type="button"><span class="power-symbol" aria-hidden="true">⏻</span> Start audio</button>
             <button id="demo" class="button" type="button" aria-pressed="false">Play phrase</button>
@@ -105,7 +93,11 @@
       </div>
     </section>
 
-    <footer class="page-footer"><p>An independent instrument inspired by the Yamaha CS-80. Not affiliated with Yamaha.<br><a href="./LICENSE.txt">AGPL v3</a> · CS-80 Reference contributors · Provided without warranty.</p><p id="source-version">WebAssembly · Runs on your device</p></footer>
+    <footer class="page-footer">
+      <nav aria-label="Project links">
+        <a href="https://github.com/cheshmakzanoon-ops/yamaha-cs80/releases/latest" target="_blank" rel="noopener noreferrer">Desktop version</a>
+        <a id="source-link" href="https://github.com/cheshmakzanoon-ops/yamaha-cs80" target="_blank" rel="noopener noreferrer">Source</a>
+      </nav><p>An independent instrument inspired by the Yamaha CS-80. Not affiliated with Yamaha.<br><a href="./LICENSE.txt">AGPL v3</a> · CS-80 Reference contributors · Provided without warranty.</p><p id="source-version">WebAssembly · Runs on your device</p></footer>
   </main>
   <noscript><div class="noscript">This instrument needs JavaScript and WebAssembly. Please enable JavaScript to play.</div></noscript>
   <script type="module" src="./app.js"></script>
