@@ -553,6 +553,7 @@ private:
             case kalimba: return 0.0035;
             default: break;
         }
+        if (vocal()) return 0.060 + 0.040 * (1.0 - strike);
         if (variant == xylophone) return 0.0016 - 0.0006 * strike;
         if (variant == steelpan) return 0.0034 - 0.0008 * strike;
         switch (model)
@@ -582,10 +583,14 @@ private:
         }
         if (vocal())
         {
-            // Quiet turbulent air under a voiced source, with no hammer
-            // transient or pitch jitter. The existing band-shaped path keeps
-            // this breath below the harmonic vowel rather than adding hiss.
-            airAmount = 0.0042 + 0.0028 * (1.0 - strike);
+            // The upper vowel resonances fall on weak high-order harmonics
+            // in the bass. Preserve the breath at entry, then let it recede
+            // so those harmonics stay audible through a bend. Crossfade
+            // smoothly from E2 to E3, using the register at note-on.
+            const double breath = 0.0042 + 0.0028 * (1.0 - strike);
+            const double t = std::clamp((keyHz - 82.4) / 82.4, 0.0, 1.0);
+            airAmount = breath * (0.25 + 0.75 * t * t * (3.0 - 2.0 * t));
+            hitAmount = breath - airAmount;
             return;
         }
         if (variant == xylophone)

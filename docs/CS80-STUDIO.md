@@ -77,8 +77,17 @@ different parameter sets with master volume excluded. They check 18 musical
 contrasts. For example, a harder felt-piano strike raised level by 8.48 dB,
 the koto scored 9.14 dB above the harp on attack brightness, and the
 depth charge fell by 20.75 dB while held. Brightness compares the energy
-of sample-to-sample changes with the energy of the sound itself. These checks measure differences between
-synthesized voices. The comparison uses no recordings of a vintage CS-80
+of sample-to-sample changes with the energy of the sound itself.
+
+For bass choir notes, breath recedes after the initial attack so it
+leaves the quieter upper vowel harmonics exposed. The [low choir pitch-bend
+test](../tests/LowChoirSpectrumTests.cpp) measured 0.30 dB worst-case
+upper-harmonic error after a bend, down from 1.41 dB on the previous bank.
+The test compares a bent note to a note started directly at the destination
+pitch across 44.1, 48 and 96 kHz.
+
+These checks measure differences between synthesized voices.
+The comparison uses no recordings of a vintage CS-80
 or of the acoustic instruments suggested by the program names.
 
 ## Repeating the audio checks
