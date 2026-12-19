@@ -45,6 +45,17 @@ export function buildPanel(metadata, createControl, select) {
       control.title = name;
       control.className = 'lever ' + colour;
       legend.textContent = caption;
+      if (colour === 'wave') {
+        // Keep a native select for keyboard and screen-reader operation.
+        // The rocker face toggles with a single tap.
+        input.addEventListener('pointerdown', (event) => {
+          if (event.button !== 0 || input.disabled) return;
+          event.preventDefault();
+          input.focus({ preventScroll: true });
+          input.value = input.value === '1' ? '0' : '1';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      }
       strip.append(control);
     }
   }

@@ -223,6 +223,9 @@ void applyHardwareTone(ParamValues& values, int channel, int toneIndex)
 }
 
 #include "PresetRealismEnhancer.inc"
+// Original cards derive from the calibrated source recipes. Apply the
+// final articulation once, after their rank swaps and playing finishes.
+static const std::vector<FactoryPreset>& sourceRecipes();
 #include "OriginalCircuitLibrary.inc"
 
 const std::vector<FactoryPreset>& factoryPresets()
@@ -262,7 +265,7 @@ constexpr CalibratedLevel kCalibratedLevels[] = {
 };
 } // namespace
 
-const std::vector<FactoryPreset>& curatedLibrary()
+static const std::vector<FactoryPreset>& sourceRecipes()
 {
     static const std::vector<FactoryPreset> library = [] {
         std::vector<FactoryPreset> l;
@@ -278,11 +281,20 @@ const std::vector<FactoryPreset>& curatedLibrary()
                     preset.values[P_volume] = level.volume;
             if (i >= handStagedFlags.size() || !handStagedFlags[i])
                 realism_enhancer::enhanceMusicalPreset(preset);
-            concert::voice(preset);
         }
         return l;
     }();
     return library;
+}
+
+const std::vector<FactoryPreset>& curatedLibrary()
+{
+    static const auto bank = [] {
+        auto programs = sourceRecipes();
+        for (auto& preset : programs) concert::voice(preset);
+        return programs;
+    }();
+    return bank;
 }
 
 const std::vector<FactoryPreset>& filmScoringLibrary()

@@ -207,5 +207,19 @@ inline void voice(FactoryPreset& preset)
         high.scale(CP_afterBrill, open ? 1.32f : 1.18f);
         high.scale(CP_vR, 0.88f);
     }
+
+    if (family == "Bass")
+    {
+        const bool picked = has("Pick") || has("Pluck") || has("Funk");
+        const bool longNote = has("Pedal") || has("Fretless") || has("Upright");
+        const bool round = has("Round") || has("Sub") || has("Dark");
+        if (!has("Wide")) low.scale(CP_pan, 0.5f);
+        low.scale(CP_vR, longNote ? 1.09f : 0.78f);
+        low.colour(round ? -0.06f : -0.025f, round ? 0.78f : 0.95f);
+        high.scale(CP_vD, picked ? 0.76f : 0.94f);
+        high.scale(CP_fD, picked ? 0.68f : 0.86f);
+        high.scale(CP_vR, longNote ? 0.92f : 0.7f);
+        high.colour(picked ? 0.06f : 0.025f, picked ? 1.13f : 0.94f);
+    }
 }
 } // namespace cs80::concert

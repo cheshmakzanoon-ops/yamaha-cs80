@@ -153,6 +153,30 @@ function controlFor(definition, prefix) {
     if (definition.id === 'tuning_mode') studio?.update(state);
     queueParameter(definition.index, value);
   });
+  if (!choices) {
+    const apply = (position) => {
+      input.value = position;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    input.addEventListener('dblclick', () => {
+      if (input.disabled) return;
+      const value = metadata.presets[selectedPreset]?.panel[definition.index] ?? initial;
+      apply(toSlider(value, definition));
+    });
+    let fine;
+    input.addEventListener('pointerdown', (event) => {
+      if (!event.shiftKey || input.disabled || event.button !== 0) return;
+      event.preventDefault();
+      input.setPointerCapture(event.pointerId);
+      fine = { pointer: event.pointerId, x: event.clientX, y: event.clientY, value: input.valueAsNumber };
+    });
+    input.addEventListener('pointermove', (event) => {
+      if (event.pointerId === fine?.pointer) {
+        apply(fine.value + (prefix === 'panel' ? fine.y - event.clientY : event.clientX - fine.x));
+      }
+    });
+    input.addEventListener('lostpointercapture', () => { fine = null; });
+  }
   if (!controls.has(definition.index)) controls.set(definition.index, []);
   controls.get(definition.index).push({ input, output, label, readOnly: definition.readOnly || !support.available });
   wrapper.append(label, input, output);
